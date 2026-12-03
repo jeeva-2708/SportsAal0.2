@@ -27,6 +27,8 @@ export const ADMIN_DEFAULTS = {
   password: process.env.ADMIN_DEFAULT_PASSWORD || 'ChangeMe@2026',
 };
 
+export const AUCTION_OWNER_PASSWORD = (process.env.AUCTION_OWNER_PASSWORD || '').trim();
+
 export function hasDatabaseCredentials() {
   return Boolean(
     (process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0) ||

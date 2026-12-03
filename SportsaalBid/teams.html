@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SportsaalBid Teams &amp; Squads</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="display.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <span class="brand"><span class="brand-mark">🏏</span><b>Sportsaal<span>Bid</span></b></span>
+      <span class="nav-status"><i class="dot" id="connDot"></i> <span id="navLeague">Live</span></span>
+    </div>
+  </header>
+
+  <section class="container">
+    <div class="dl-bar" id="dlBar" hidden>
+      <span>📥 Download final squads</span>
+      <div><button class="btn btn-lime btn-sm" data-dl="xlsx">⬇ Excel (.xlsx)</button> <button class="btn btn-lime btn-sm" data-dl="pdf">⬇ PDF</button></div>
+    </div>
+    <div class="tv-mode" id="modePanel" hidden></div>
+    <div class="tv-live" id="liveStrip"></div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="teams">Teams &amp; squads</button>
+      <button class="tab" data-tab="players">All players</button>
+    </div>
+
+    <div class="panel" id="tab-teams"><div class="tv-teams" id="teams"></div></div>
+    <div class="panel" id="tab-players" hidden>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search by name or #number…" />
+        <select id="roleFilter"><option value="all">All roles</option></select>
+        <select id="statusFilter"><option value="all">All status</option><option value="available">Available</option><option value="live">On the block</option><option value="sold">Sold</option><option value="unsold">Unsold</option></select>
+      </div>
+      <div class="player-list" id="players"></div>
+    </div>
+  </section>
+  <footer class="footer"><div class="container">Updates live · SportsaalBid</div></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="display.js"></script>
+  <script src="exports.js"></script>
+  <script>
+    $("#roleFilter").innerHTML += ROLES.map((r) => `<option>${r}</option>`).join("");
+    $$(".tab").forEach((t) => t.addEventListener("click", () => {
+      $$(".tab").forEach((x) => x.classList.toggle("active", x === t));
+      ["teams", "players"].forEach((n) => ($("#tab-" + n).hidden = n !== t.dataset.tab));
+    }));
+    ["#search", "#roleFilter", "#statusFilter"].forEach((s) => $(s).addEventListener("input", renderPlayers));
+
+    function renderLive() {
+      const i = liveInfo();
+      const el = $("#liveStrip");
+      if (!i.p) { el.innerHTML = `<div class="tvl-idle"><b>${esc(DB.league.name)}</b><span>Auction lobby — waiting for the next player</span></div>`; return; }
+      const state = i.sold ? `<div class="tvl-state sold" style="--tc:${esc(i.buyer?.color || "#c6f36b")}">${logoImg(i.buyer, "tvl-logo")}SOLD TO ${esc(i.buyer?.name || "")}<small>${inr(i.amount)}</small></div>`
+        : i.unsold ? `<div class="tvl-state unsold">UNSOLD</div>`
+        : `<div class="tvl-bid"><small>${i.phase === "hammer" ? "GOING… GOING…" : "CURRENT BID"}</small><b>${inr(i.l.bid)}</b><span>Next ${inr(i.next)}</span></div>`;
+      setHTML(el, `<div class="tvl-player"><span class="tvl-av">${avatarHTML(i.p)}</span>
+        <div><span class="pno">#${i.p.no}</span><b>${esc(i.p.name)}</b><small>${esc(i.p.role)}${styleText(i.p) ? " · " + esc(styleText(i.p)) : ""} · Base ${inr(i.p.base)}</small></div></div>${state}`);
+    }
+
+    function renderTeams() {
+      const i = liveInfo();
+      setHTML($("#teams"), DB.teams.map((t) => {
+        const sq = squadOf(t), mb = maxBid(t), st = bidState(t), cant = st === "cant";
+        const pct = Math.min(100, (spent(t) / Math.max(1, settings().purse)) * 100);
+        return `<article class="tvt ${cant ? "cant" : ""} ${st === "last" ? "last" : ""}" style="--tc:${esc(t.color)}">
+          <header><span class="code" style="background:${esc(t.color)}">${teamMark(t)}</span>
+            <div><strong>${esc(t.name)}</strong><small>${sq.length}/${settings().maxSquad} players</small></div>
+            ${bidTag(st, "out-tag")}</header>
+          <div class="tvt-money"><div><small>Balance</small><b>${inr(balance(t))}</b></div><div><small>Max bid</small><b>${mb < 0 ? "Squad full" : inr(mb)}</b></div><div><small>Spent</small><b>${inr(spent(t))}</b></div></div>
+          <div class="bar"><span style="width:${pct}%"></span></div>
+          <ul class="tvt-squad">${sq.length ? sq.map((p) => `<li><span class="mini-av">${avatarHTML(p)}</span><span>#${p.no} ${esc(p.name)}<small>${esc(p.role)}</small></span><b>${inr(p.price)}</b></li>`).join("") : `<li class="muted">No players yet</li>`}</ul>
+        </article>`;
+      }).join("") || `<p class="muted">Teams will appear here once the organizer adds them.</p>`);
+    }
+
+    function renderPlayers() {
+      const q = $("#search").value.trim().toLowerCase().replace(/^#/, "");
+      const role = $("#roleFilter").value, st = $("#statusFilter").value;
+      setHTML($("#players"), DB.players.filter((p) => (!q || p.name.toLowerCase().includes(q) || String(p.no) === q) && (role === "all" || p.role === role) && (st === "all" || p.status === st)).map((p) => {
+        const t = p.team_id ? team(p.team_id) : null, s = p.stats || {};
+        const label = p.status === "sold" ? `Sold · ${esc(t?.short || "")} · ${inr(p.price)}` : p.status === "live" ? "On the block" : p.status[0].toUpperCase() + p.status.slice(1);
+        return `<div class="prow"><span class="pav">${avatarHTML(p)}</span>
+          <div><strong><span class="pno">#${p.no}</span> ${esc(p.name)}</strong><small>${esc(p.role)}${styleText(p) ? " · " + esc(styleText(p)) : ""} · ${s.matches || 0}M ${s.runs || 0}R ${s.wickets || 0}W</small></div>
+          <span class="base">Base ${inr(p.base)}</span><div class="prow-actions"><span class="status ${p.status}">${label}</span></div></div>`;
+      }).join("") || `<p class="muted">No players match.</p>`);
+    }
+
+    startDisplay(() => {
+      document.title = DB.league.name + " · Teams";
+      $("#navLeague").textContent = DB.league.name;
+      // Team balances / final results, chosen on the auctioneer page, shown at the top.
+      const mode = screenMode(), m = $("#modePanel");
+      m.hidden = mode === "live";
+      $("#liveStrip").hidden = mode !== "live";
+      m.className = "tv-mode mode-" + mode;
+      setHTML(m, mode === "balances" ? balancesHTML() : mode === "results" ? resultsHTML() : "");
+      $("#dlBar").hidden = !(settings().ended || mode === "results");
+      renderLive(); renderTeams(); renderPlayers();
+    });
+  </script>
+</body>
+</html>

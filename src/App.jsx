@@ -18,13 +18,23 @@ const AdminGallery = lazy(() => import('./pages/Admin/AdminGallery.jsx'));
 const AdminSections = lazy(() => import('./pages/Admin/AdminSections.jsx'));
 const AdminInquiries = lazy(() => import('./pages/Admin/AdminInquiries.jsx'));
 
+const AuctionIndexPage = lazy(() => import('./pages/Auction/AuctionIndexPage.jsx'));
+const AuctionOwnerPage = lazy(() => import('./pages/Auction/AuctionOwnerPage.jsx'));
+const AuctionOrganizerPage = lazy(() => import('./pages/Auction/AuctionOrganizerPage.jsx'));
+const AuctionAdminPage = lazy(() => import('./pages/Auction/AuctionAdminPage.jsx'));
+const AuctionScreenPage = lazy(() => import('./pages/Auction/AuctionScreenPage.jsx'));
+const AuctionOverlayPage = lazy(() => import('./pages/Auction/AuctionOverlayPage.jsx'));
+const AuctionTeamsPage = lazy(() => import('./pages/Auction/AuctionTeamsPage.jsx'));
+
 function AppRoutes() {
   const location = useLocation();
   const isAdminRoute =
     location.pathname.startsWith('/admin-login') ||
     location.pathname.startsWith('/admin-portal');
+  const isAuctionRoute = location.pathname.startsWith('/auction');
   const skipIntroForDeepLink =
     isAdminRoute ||
+    isAuctionRoute ||
     location.pathname.startsWith('/services/') ||
     location.pathname.startsWith('/venues') ||
     location.pathname.startsWith('/venue-booking') ||
@@ -56,6 +66,28 @@ function AppRoutes() {
             <Route path="security" element={<Navigate to="/admin-portal/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/admin-portal/dashboard" replace />} />
           </Route>
+        </Routes>
+      </Suspense>
+    );
+  }
+
+  if (isAuctionRoute) {
+    return (
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/auction" element={<AuctionIndexPage />} />
+          <Route path="/auction/owner" element={<AuctionOwnerPage />} />
+          <Route path="/auction/:leagueSlug/organizer/:key" element={<AuctionOrganizerPage />} />
+          <Route path="/auction/:leagueSlug/admin/:key" element={<AuctionAdminPage />} />
+          <Route path="/auction/:leagueSlug/teams" element={<AuctionTeamsPage />} />
+          <Route path="/auction/:leagueSlug/screen" element={<AuctionScreenPage />} />
+          <Route path="/auction/:leagueSlug/overlay" element={<AuctionOverlayPage />} />
+          <Route path="/auction/organizer" element={<AuctionOrganizerPage />} />
+          <Route path="/auction/admin" element={<AuctionAdminPage />} />
+          <Route path="/auction/teams" element={<AuctionTeamsPage />} />
+          <Route path="/auction/screen" element={<AuctionScreenPage />} />
+          <Route path="/auction/overlay" element={<AuctionOverlayPage />} />
+          <Route path="/auction/*" element={<Navigate to="/auction" replace />} />
         </Routes>
       </Suspense>
     );

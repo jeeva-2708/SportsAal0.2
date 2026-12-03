@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SportsaalBid Organizer Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <span class="brand"><span class="brand-mark">🏏</span><b>Sportsaal<span>Bid</span></b></span>
+      <span class="nav-status"><i class="dot" id="connDot"></i> Organizer desk</span>
+    </div>
+  </header>
+
+  <section class="container org-head">
+    <span class="eyebrow"><i></i> ORGANIZER DESK</span>
+    <h1 id="orgLeague">Loading…</h1>
+    <p class="lead">Add teams and players, and set the team purse and bidding range. Everything updates live on the auction screens.</p>
+    <div class="org-counts" id="orgCounts"></div>
+    <div class="access-bar" id="accessBar" hidden></div>
+  </section>
+
+  <section class="container">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="players">Players</button>
+      <button class="tab" data-tab="teams">Teams</button>
+      <button class="tab" data-tab="settings">Purse &amp; bidding</button>
+    </div>
+
+    <!-- PLAYERS -->
+    <div class="panel" id="tab-players">
+      <div class="org-grid">
+        <form id="playerForm" class="card-form" autocomplete="off">
+          <div class="form-head"><h3 id="formTitle">Register a player</h3><span class="no-badge" id="formNo">#—</span></div>
+          <fieldset>
+            <legend>CricHeroes</legend>
+            <div class="two">
+              <label>CricHeroes mobile number
+                <div class="phone"><span>+91</span><input name="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number" /></div>
+              </label>
+              <label>CricHeroes profile link (optional)<input name="cricheroes" type="url" placeholder="Profile or share link (chshare.link/…)" /></label>
+            </div>
+            <div class="ch-bm">
+              <div><b>⚡ Fill from CricHeroes</b><small>Drag this button to your bookmarks bar once, then use it on any player's CricHeroes profile.</small></div>
+              <a class="btn btn-lime btn-sm bm-link" id="chBookmark" href="#" title="Drag me to your bookmarks bar">⚡ Send to SportsaalBid</a>
+            </div>
+            <ol class="ch-steps">
+              <li><b>Once:</b> drag the green <b>⚡ Send to SportsaalBid</b> button up to your browser's bookmarks bar (press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> if the bar is hidden). Can't drag? <button type="button" class="link-btn" id="chCopyBm">Copy bookmark</button> then add a new bookmark and paste it as the URL.</li>
+              <li>With the player's permission, open their <b>CricHeroes profile</b> in another tab of this browser.</li>
+              <li>Click the <b>⚡ Send to SportsaalBid</b> bookmark — this form fills in with their name, photo, role, batting/bowling style and stats.</li>
+              <li>Add the base price, check the details and click <b>Register player</b>.</li>
+            </ol>
+            <p class="ch-status" id="chStatus"></p>
+            <p class="note">ℹ This bookmark is for this league only. Best on a laptop/desktop browser. The mobile number is private — only the organizer and auctioneer can see it.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Player</legend>
+            <div class="photo-row">
+              <label class="photo-pick" title="Upload photo"><span id="photoPreview">📷<small>Add photo</small></span><input type="file" name="photoFile" accept="image/*" hidden /></label>
+              <div class="photo-fields">
+                <label>Full name *<input name="name" required maxlength="60" /></label>
+                <div class="two">
+                  <label>Player type *<select name="role" id="roleSel"></select></label>
+                  <label>Base price (₹) *<input name="base" type="number" min="0" step="100" required /></label>
+                </div>
+              </div>
+            </div>
+            <div class="two">
+              <label>Batting style<select name="bat" id="batSel"></select></label>
+              <label>Bowling style<select name="bowl" id="bowlSel"></select></label>
+            </div>
+            <button type="button" class="link-btn" id="removePhoto" hidden>Remove photo</button>
+          </fieldset>
+          <fieldset>
+            <legend>Career stats</legend>
+            <div class="five">
+              <label>Matches<input name="matches" type="number" min="0" /></label>
+              <label>Runs<input name="runs" type="number" min="0" /></label>
+              <label>Wickets<input name="wickets" type="number" min="0" /></label>
+              <label>Highest<input name="hs" maxlength="6" placeholder="88*" /></label>
+              <label>Best bowling<input name="best" maxlength="6" placeholder="4/18" /></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Previous matches / tournaments</legend>
+            <div id="historyRows" class="history-rows"></div>
+            <button type="button" class="link-btn" id="addHistory">+ Add tournament</button>
+          </fieldset>
+          <div class="form-actions">
+            <button class="btn btn-lime" id="saveBtn">Register player</button>
+            <button type="button" class="btn btn-outline" id="cancelEdit" hidden>Cancel edit</button>
+          </div>
+        </form>
+        <div>
+          <div class="filters one"><input id="search" type="search" placeholder="Search by name, #number or phone…" /></div>
+          <div class="reg-list" id="regList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEAMS -->
+    <div class="panel" id="tab-teams" hidden>
+      <form id="teamForm" class="card-form team-form">
+        <h3 id="teamFormTitle">Add a team</h3>
+        <div class="four">
+          <label>Team name *<input name="name" required maxlength="40" /></label>
+          <label>Short code *<input name="short" required maxlength="4" placeholder="e.g. RS" /></label>
+          <label>Colour<input name="color" type="color" value="#2f80ed" /></label>
+          <label>Sale shortcut key<input name="key" maxlength="1" placeholder="A–Z" /></label>
+        </div>
+        <div class="logo-row">
+          <label class="logo-pick" title="Upload team logo"><span id="logoPreview">🛡️<small>Add logo</small></span><input type="file" name="logoFile" accept="image/*" hidden /></label>
+          <div><b>Team logo</b><small>A square PNG with a transparent background looks best. Shown on the big screen, overlay, teams link, auction console and PDF.</small>
+            <button type="button" class="link-btn" id="removeLogo" hidden>Remove logo</button></div>
+        </div>
+        <p class="note">The auctioneer presses this letter to choose the buying team when selling (e.g. <kbd>F</kbd> for Falcons).</p>
+        <div class="form-actions">
+          <button class="btn btn-lime" id="teamSave">Add team</button>
+          <button type="button" class="btn btn-outline" id="teamCancel" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <div class="team-cards" id="orgTeams"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="panel" id="tab-settings" hidden>
+      <form id="settingsForm" class="card-form narrow"></form>
+    </div>
+  </section>
+
+  <footer class="footer"><div class="container">SportsaalBid organizer desk · changes save instantly</div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="organizer.js"></script>
+</body>
+</html>

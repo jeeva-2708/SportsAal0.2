@@ -217,6 +217,7 @@ export const FALLBACK_SECTIONS = {
       { value: 'sports-technology', label: 'Sports Technology & Live Streaming' },
       { value: 'sportswear-products', label: 'Sportswear & Custom Merchandise' },
       { value: 'corporate-events', label: 'Corporate Cricket Events' },
+      { value: 'auction-service-management', label: 'Auction Service Management (SportsaalBid)' },
       { value: 'general', label: 'General Inquiry' },
     ],
   },
@@ -605,6 +606,22 @@ export const FALLBACK_SERVICES = [
         cta_text: 'Discuss Offsite',
       },
     ],
+  },
+  {
+    id: 8,
+    slug: 'auction-service-management',
+    title: 'AUCTION SERVICE MANAGEMENT',
+    tagline: 'BUILD THE SQUAD. WIN EVERY BID.',
+    category: 'LIVE PLAYER AUCTION OPERATIONS',
+    short_description:
+      'Turnkey cricket player auction management featuring digital team purse control, live big-screen displays, broadcast stream overlays, and instant squad reports.',
+    card_image: tourneyWorkImg,
+    hero_image: tourneyWorkImg,
+    is_featured_home: true,
+    sort_order: 8,
+    display_config: { ...DEFAULT_DISPLAY_CONFIG },
+    showcaseMedia: [],
+    items: [],
   },
 ];
 

@@ -16,6 +16,9 @@ import { bootstrapDatabase } from './seed.js';
 import authRoutes from './routes/auth.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
+import auctionRoutes from './routes/auction.js';
+import auctionOwnerRoutes from './routes/auctionOwner.js';
+import cricheroesRoutes from './routes/cricheroes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -67,8 +70,8 @@ app.use(
   })
 );
 
-// Noindex header for admin routes
-app.use(['/admin-login', '/admin-portal'], (_req, res, next) => {
+// Noindex header for admin & auction owner routes
+app.use(['/admin-login', '/admin-portal', '/auction/owner'], (_req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
@@ -90,6 +93,9 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/auction/owner', auctionOwnerRoutes);
+app.use('/api/auction', auctionRoutes);
+app.use('/api/cricheroes', cricheroesRoutes);
 
 // Multer & global error handler
 app.use((err, _req, res, next) => {

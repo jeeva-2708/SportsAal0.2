@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SportsaalBid Auctioneer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="admin">
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand"><span class="brand-mark">🏏</span><b>Sportsaal<span>Bid</span></b></a>
+      <span class="nav-status"><i class="dot" id="connDot"></i> Auctioneer console</span>
+    </div>
+  </header>
+
+  <section class="container" style="margin-top:20px">
+    <div class="access-bar" id="accessBar" hidden></div>
+    <div class="console" style="margin-top:14px">
+      <div class="console-head">
+        <div class="league">
+          <span class="dot" id="liveDot"></span>
+          <div><strong id="leagueName">Loading…</strong><small id="leagueSub">CONNECTING</small></div>
+        </div>
+        <div class="head-actions">
+          <button class="icon-btn" id="keysBtn" title="Keyboard shortcuts">⌨</button>
+          <button class="icon-btn" id="settingsBtn" title="Auction settings">⚙</button>
+          <button class="icon-btn" id="muteBtn" title="Sound on/off">🔊</button>
+        </div>
+      </div>
+
+      <div class="ended-bar" id="endedBar" hidden>
+        <div><strong>🏁 Auction ended</strong><small>Final results are on the big screen and the teams link. Download the team squads:</small></div>
+        <div class="org-link-actions">
+          <button class="btn btn-lime btn-sm" data-dl="xlsx">⬇ Excel (.xlsx)</button>
+          <button class="btn btn-lime btn-sm" data-dl="pdf">⬇ PDF</button>
+          <button class="btn btn-outline btn-sm" id="reopenBtn">Reopen auction</button>
+        </div>
+      </div>
+
+      <div class="screen-bar">
+        <span>📺 Big screen &amp; teams link show:</span>
+        <div class="seg" id="screenSeg">
+          <button data-screen="live" class="on">Live auction</button>
+          <button data-screen="balances">💰 Show team balance</button>
+          <button data-screen="results">🏆 Final results</button>
+        </div>
+        <button class="btn btn-lime btn-sm end-btn start-btn" id="startBtn" hidden>▶ Start auction</button>
+        <button class="btn btn-unsold btn-sm end-btn" id="endBtn">🏁 End auction</button>
+      </div>
+
+      <div class="master-bar">
+        <form id="pickForm" class="pick" autocomplete="off">
+          <span class="pick-hash">#</span>
+          <input id="pickNo" inputmode="numeric" placeholder="Player no." maxlength="5" />
+          <button class="btn btn-lime btn-sm">Load</button>
+        </form>
+        <div class="pick-preview" id="pickPreview"></div>
+        <button class="btn btn-outline btn-sm" id="nextBtn" title="Shortcut: ← or →">🎲 Random next (← →)</button>
+      </div>
+
+      <div class="spotlight" id="spotlight">
+        <span class="lot" id="lotNo">#—</span>
+        <div class="avatar" id="avatar">?</div>
+        <div class="pinfo">
+          <h2 id="pName">Waiting…</h2>
+          <span class="prole" id="pRole">Press # and type a player number</span>
+          <span class="pstyle" id="pStyle"></span>
+          <div class="sp-stats" id="spStats"></div>
+          <div class="sp-history" id="spHistory"></div>
+        </div>
+        <div class="leader-box">
+          <small id="bidLabel">CURRENT BID</small>
+          <strong class="big-bid" id="curBid">—</strong>
+          <span id="bidCount">—</span>
+        </div>
+        <div class="stamp" id="stamp" hidden></div>
+      </div>
+
+      <div class="money-row">
+        <div><small>BASE PRICE</small><strong id="mBase">—</strong></div>
+        <div><small>CURRENT BID</small><strong id="mCurrent">—</strong></div>
+        <div><small>NEXT BID</small><strong id="mNext">—</strong></div>
+      </div>
+
+      <div class="bid-pair">
+        <button class="bid-btn down" id="downBtn" disabled>▼ Lower</button>
+        <button class="bid-btn" id="bidBtn" disabled>Waiting for a player</button>
+      </div>
+
+      <div class="history-line"><span>🕘 BID HISTORY</span><div id="historyChips" class="hchips"><em>No bids yet</em></div></div>
+
+      <div class="auctioneer">
+        <button class="btn btn-sold btn-sm" id="soldBtn" disabled>🔨 Sold (Ctrl+S)</button>
+        <button class="btn btn-unsold btn-sm" id="unsoldBtn" disabled>Unsold (Ctrl+U)</button>
+        <button class="btn btn-outline btn-sm" id="undoResultBtn" hidden>↶ Undo last result</button>
+      </div>
+
+      <div class="bidders">
+        <div class="row-title"><span><i class="dot on"></i> TEAM PURSES</span><small id="teamCount"></small></div>
+        <div class="bidder-grid" id="bidderGrid"></div>
+        <p class="hint"><b>1</b> Load player (<kbd>#</kbd> number <kbd>Enter</kbd>, or <kbd>←</kbd>/<kbd>→</kbd> random) · <b>2</b> Bid <kbd>↑</kbd> / <kbd>↓</kbd> · <b>3</b> <kbd>Ctrl</kbd>+<kbd>S</kbd> sold or <kbd>Ctrl</kbd>+<kbd>U</kbd> unsold · <b>4</b> team letter + <kbd>Enter</kbd></p>
+      </div>
+
+      <div class="keys-panel" id="keysPanel" hidden>
+        <div><kbd>#</kbd><span>Type a player number, then <kbd>Enter</kbd> to load</span></div>
+        <div><kbd>←</kbd> <kbd>→</kbd><span>Load a random next player</span></div>
+        <div><kbd>↑</kbd><span>Raise the bid (step follows the bidding range)</span></div>
+        <div><kbd>↓</kbd><span>Take back the last raise</span></div>
+        <div><kbd>Ctrl</kbd>+<kbd>S</kbd><span>Sold — opens team selection</span></div>
+        <div><kbd>A</kbd>–<kbd>Z</kbd><span>In the sale box: pick the buying team</span></div>
+        <div><kbd>Enter</kbd><span>Confirm · <kbd>Esc</kbd> cancel</span></div>
+        <div><kbd>Ctrl</kbd>+<kbd>U</kbd><span>Unsold, then <kbd>Enter</kbd></span></div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="players">Players</button>
+      <button class="tab" data-tab="teams">Teams</button>
+      <button class="tab" data-tab="results">Results</button>
+      <button class="tab" data-tab="links">Links</button>
+    </div>
+
+    <div class="panel" id="tab-players">
+      <div class="reauction-bar">
+        <div><strong>🔁 Re-auction</strong><small>Put players back in the pool. Tick sold or unsold players below, or pull every unsold player at once.</small></div>
+        <div class="org-link-actions">
+          <button class="btn btn-lime btn-sm" id="reAllUnsold" disabled>Re-auction all unsold</button>
+          <button class="btn btn-outline btn-sm" id="reSelected" disabled>Re-auction selected</button>
+        </div>
+      </div>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search by name or #number…" />
+        <select id="roleFilter"><option value="all">All roles</option></select>
+        <select id="statusFilter"><option value="all">All status</option><option value="available">Available</option><option value="live">On the block</option><option value="sold">Sold</option><option value="unsold">Unsold</option></select>
+      </div>
+      <div class="player-list" id="playerList"></div>
+    </div>
+    <div class="panel" id="tab-teams" hidden><div class="team-cards" id="teamCards"></div></div>
+    <div class="panel" id="tab-results" hidden>
+      <div class="results-head">
+        <p class="muted" id="resultsSummary"></p>
+        <div class="org-link-actions"><button class="btn btn-lime btn-sm" data-dl="xlsx">⬇ Excel (.xlsx)</button> <button class="btn btn-lime btn-sm" data-dl="pdf">⬇ PDF</button> <button class="btn btn-outline btn-sm" id="exportBtn">⬇ CSV</button> <button class="btn btn-outline btn-sm" id="resetBtn">Reset auction</button></div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Role</th><th>Team</th><th>Base</th><th>Sold for</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
+    </div>
+    <div class="panel" id="tab-links" hidden>
+      <div class="links" id="links"></div>
+      <div class="obs-help card-form">
+        <h3>Setting up the YouTube overlay in OBS</h3>
+        <ol>
+          <li>Add your <b>auction-table camera</b> as a Video Capture source. Size it to <b>1240 × 698</b> at position <b>40, 40</b>.</li>
+          <li>Add the <b>auctioneer camera</b>. Crop it square and size it to <b>560 × 560</b> at position <b>1320, 40</b>.</li>
+          <li>Add a <b>Browser</b> source with the overlay link, width <b>1920</b>, height <b>1080</b>, and put it <b>on top</b> of both cameras. The camera windows are see-through.</li>
+          <li>Tip: open the overlay link with <code>&amp;guides=1</code> at the end to see labelled camera boxes while positioning.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card">
+      <button type="button" class="close" data-close>×</button>
+      <span class="kicker">AUCTION SETTINGS</span>
+      <h3>Purse, squad &amp; bidding range</h3>
+      <form id="settingsForm"></form>
+    </div>
+  </div>
+
+  <!-- SALE BOX -->
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-card confirm-card">
+      <div class="cf-top">
+        <div class="cf-avatar" id="cfAvatar"></div>
+        <div><span class="kicker" id="cfKicker"></span><h3 id="cfTitle"></h3><p class="cf-amount" id="cfAmount"></p></div>
+      </div>
+      <div class="cf-teams" id="cfTeams"></div>
+      <p class="cf-sub" id="cfSub"></p>
+      <div class="form-actions center">
+        <button class="btn btn-lime" id="cfYes">Confirm (Enter)</button>
+        <button class="btn btn-unsold" id="cfSwitch">Unsold (Ctrl+U)</button>
+        <button class="btn btn-outline" id="cfNo">Cancel (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="squadModal" hidden>
+    <div class="modal-card">
+      <button type="button" class="close" data-close>×</button>
+      <h3 id="sqTitle"></h3><p class="muted" id="sqSub"></p><ul class="squad" id="sqList"></ul>
+    </div>
+  </div>
+
+  <div class="banner" id="banner" hidden></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="exports.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

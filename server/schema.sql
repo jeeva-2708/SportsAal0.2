@@ -86,3 +86,111 @@ CREATE TABLE IF NOT EXISTS contact_inquiries (
   INDEX idx_contact_inquiries_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ==========================================================================
+-- SportsaalBid Auction Service Management Tables
+-- ==========================================================================
+
+CREATE TABLE IF NOT EXISTS auc_leagues (
+  id CHAR(36) PRIMARY KEY,
+  slug VARCHAR(80) NULL UNIQUE,
+  name VARCHAR(60) NOT NULL,
+  settings JSON NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_league_keys (
+  league_id CHAR(36) PRIMARY KEY,
+  admin_key CHAR(36) NOT NULL,
+  org_key CHAR(36) NOT NULL,
+  CONSTRAINT fk_auc_keys_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_teams (
+  id CHAR(36) PRIMARY KEY,
+  league_id CHAR(36) NOT NULL,
+  name VARCHAR(40) NOT NULL,
+  short VARCHAR(4) NOT NULL,
+  color VARCHAR(20) NOT NULL DEFAULT '#c6f36b',
+  shortcut_key VARCHAR(1) NULL,
+  logo LONGTEXT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uq_auc_teams_key (league_id, shortcut_key),
+  INDEX idx_auc_teams_league (league_id),
+  CONSTRAINT fk_auc_teams_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_players (
+  id CHAR(36) PRIMARY KEY,
+  league_id CHAR(36) NOT NULL,
+  no INT NOT NULL,
+  name VARCHAR(60) NOT NULL,
+  role VARCHAR(40) NOT NULL DEFAULT 'Batsman',
+  bat VARCHAR(40) NULL,
+  bowl VARCHAR(40) NULL,
+  base INT NOT NULL DEFAULT 0,
+  photo LONGTEXT NULL,
+  stats JSON NOT NULL,
+  history JSON NOT NULL,
+  status ENUM('available','live','sold','unsold') NOT NULL DEFAULT 'available',
+  price INT NOT NULL DEFAULT 0,
+  team_id CHAR(36) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uq_auc_players_no (league_id, no),
+  INDEX idx_auc_players_league (league_id),
+  INDEX idx_auc_players_team (team_id),
+  CONSTRAINT fk_auc_players_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE,
+  CONSTRAINT fk_auc_players_team FOREIGN KEY (team_id) REFERENCES auc_teams(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_player_private (
+  player_id CHAR(36) PRIMARY KEY,
+  league_id CHAR(36) NOT NULL,
+  phone VARCHAR(20) NULL,
+  cricheroes TEXT NULL,
+  UNIQUE KEY uq_auc_private_phone (league_id, phone),
+  CONSTRAINT fk_auc_priv_player FOREIGN KEY (player_id) REFERENCES auc_players(id) ON DELETE CASCADE,
+  CONSTRAINT fk_auc_priv_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_live (
+  league_id CHAR(36) PRIMARY KEY,
+  player_id CHAR(36) NULL,
+  bid INT NOT NULL DEFAULT 0,
+  log JSON NOT NULL,
+  phase ENUM('idle','bidding','hammer','sold','unsold') NOT NULL DEFAULT 'idle',
+  screen ENUM('live','balances','results') NOT NULL DEFAULT 'live',
+  ends_at DATETIME(3) NULL,
+  paused TINYINT(1) NOT NULL DEFAULT 0,
+  remaining_ms INT NOT NULL DEFAULT 0,
+  result JSON NULL,
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_auc_live_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE,
+  CONSTRAINT fk_auc_live_player FOREIGN KEY (player_id) REFERENCES auc_players(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_owner (
+  id INT PRIMARY KEY DEFAULT 1,
+  pass_hash VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_owner_sessions (
+  token CHAR(36) PRIMARY KEY,
+  expires_at DATETIME(3) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auc_accounts (
+  league_id CHAR(36) PRIMARY KEY,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  pass_hash VARCHAR(255) NOT NULL,
+  customer VARCHAR(80) NULL,
+  phone VARCHAR(30) NULL,
+  blocked TINYINT(1) NOT NULL DEFAULT 0,
+  started_at DATETIME(3) NULL,
+  first_ended_at DATETIME(3) NULL,
+  extra_minutes INT NOT NULL DEFAULT 0,
+  fails INT NOT NULL DEFAULT 0,
+  locked_until DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_auc_acc_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

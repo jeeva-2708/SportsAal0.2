@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SportsaalBid Cricket Auctions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand"><span class="brand-mark">🏏</span><b>Sportsaal<span>Bid</span></b></a>
+      <nav id="navLinks" class="nav-links">
+        <a href="#journey">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#create" class="btn btn-lime btn-sm">Login</a>
+      </nav>
+      <button id="menuBtn" class="menu-btn" aria-label="Menu">☰</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <span class="eyebrow"><i></i> LIVE CRICKET AUCTIONS</span>
+      <h1><span class="outline">Build the squad.</span><br />Win every bid.</h1>
+      <p class="lead">Log in with the username and password you received, send one link to your organizer for teams and players, then run the auction live — with a team view on every phone, a big screen at the venue and a YouTube overlay for the stream.</p>
+      <div class="hero-cta">
+        <a href="#create" class="btn btn-lime">Login →</a>
+        <a href="#journey" class="btn btn-outline">How it works</a>
+      </div>
+      <div class="chips">
+        <span>🏆 T20 leagues</span><span>🏆 Box cricket</span><span>🏆 Tennis-ball cricket</span>
+        <span>⚡ Live on every phone</span><span>📺 Big screen</span><span>🎥 YouTube overlay</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CREATE LEAGUE -->
+  <section id="create" class="container">
+    <div class="create-grid">
+      <form id="loginForm" class="card-form" autocomplete="on">
+        <span class="kicker">STEP 1 · LOG IN</span>
+        <h2 class="h2-sm">Open your auction</h2>
+        <label>Username<input name="username" required maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. vpl4821" /></label>
+        <label>Password<input name="password" type="password" required maxlength="60" autocomplete="current-password" /></label>
+        <p class="note">Don't have a login yet? Contact SportsaalBid to rent the auction platform for your league.</p>
+        <button class="btn btn-lime full" id="loginBtn">Log in →</button>
+      </form>
+
+      <div class="card-form" id="linksCard" hidden>
+        <span class="kicker">STEP 2 · SHARE THE LINKS</span>
+        <h2 class="h2-sm" id="linksTitle"></h2>
+        <p class="note warn-note">🔒 Keep the <b>auctioneer</b> link to yourself. Anyone with the <b>organizer</b> link can edit teams and players. These links are also saved on this device under “Your leagues”.</p>
+        <div class="links" id="links"></div>
+      </div>
+
+      <div class="card-form" id="mineCard">
+        <span class="kicker">YOUR LEAGUES ON THIS DEVICE</span>
+        <div id="mine" class="mine"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="container stats-grid">
+      <div><strong>1 link</strong><span>for the organizer</span></div>
+      <div><strong>Live</strong><span>on every team's phone</span></div>
+      <div><strong>2 cameras</strong><span>in the stream overlay</span></div>
+      <div><strong>One platform</strong><span>From registration to results</span></div>
+    </div>
+  </section>
+
+  <section id="journey" class="journey">
+    <div class="container">
+      <span class="kicker">THE COMPLETE LEAGUE JOURNEY</span>
+      <h2>One continuous flow. Nothing rebuilt.</h2>
+      <div class="journey-steps">
+        <div class="jstep"><b>1</b><h3>Log in</h3><p>Use the username and password you received. You get all the links instantly.</p></div>
+        <div class="jstep"><b>2</b><h3>Send the organizer link</h3><p>The organizer adds teams (with keyboard letters) and players with photo, CricHeroes number, stats and past tournaments.</p></div>
+        <div class="jstep"><b>3</b><h3>Set purse &amp; bidding range</h3><p>Team purse, squad limits and bid steps by price range — editable any time.</p></div>
+        <div class="jstep"><b>4</b><h3>Run the auction</h3><p>Load player by number, bid with ↑ ↓, Ctrl+S and the team's letter to sell. Teams over their limit are shown as out.</p></div>
+        <div class="jstep"><b>5</b><h3>Everyone watches live</h3><p>Team view on phones, big screen at the venue and a two-camera YouTube overlay — all update instantly.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="container section">
+    <span class="kicker">CORE CAPABILITIES</span>
+    <h2>Everything needed to run auction day.</h2>
+    <div class="feature-grid">
+      <article class="feature"><span class="ficon">⚡</span><h3>Keyboard auctioneer</h3><p>Player number, ↑/↓ to bid, Ctrl+S, team letter, Enter. Every action syncs live.</p></article>
+      <article class="feature"><span class="ficon">🛡️</span><h3>Max-bid protection</h3><p>Teams that can't afford the current bid are shown as out everywhere — and the server refuses the sale.</p></article>
+      <article class="feature"><span class="ficon">📺</span><h3>Big screen &amp; team view</h3><p>Current player, live bid, SOLD TO banner, and every team's squad and balance.</p></article>
+      <article class="feature"><span class="ficon">🎥</span><h3>Stream overlay</h3><p>1920×1080 OBS browser source with a 16:9 table camera window and a square auctioneer camera window.</p></article>
+    </div>
+  </section>
+
+  <footer class="footer"><div class="container">© 2026 SportsaalBid · Cricket auction · <a href="owner.html" style="color:inherit;opacity:.5">Owner</a></div></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import {
   ADMIN_DEFAULTS,
+  AUCTION_OWNER_PASSWORD,
   DEFAULT_UPLOADS_DIR,
   GALLERY_UPLOADS_DIR,
   UPLOADS_DIR,
@@ -168,6 +169,76 @@ export async function seedDatabaseIfNeeded() {
       }
     }
     console.log(`Seeded ${initialServices.length} services with sample items.`);
+  } else {
+    const initialServices = buildInitialServices(mediaMap);
+    const auctionSvc = initialServices.find((s) => s.slug === 'auction-service-management');
+    if (auctionSvc) {
+      const exists = await query('SELECT id FROM services WHERE slug = ?', [auctionSvc.slug]);
+      if (exists.rowCount === 0) {
+        await query(
+          `INSERT INTO services
+            (slug, title, tagline, category, short_description, card_image, card_media_id, hero_image, hero_media_id, is_featured_home, is_active, sort_order, display_config)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            auctionSvc.slug,
+            auctionSvc.title,
+            auctionSvc.tagline,
+            auctionSvc.category,
+            auctionSvc.short_description,
+            auctionSvc.card_image,
+            auctionSvc.card_media_id,
+            auctionSvc.hero_image,
+            auctionSvc.hero_media_id,
+            auctionSvc.is_featured_home,
+            true,
+            auctionSvc.sort_order,
+            JSON.stringify(auctionSvc.display_config),
+          ]
+        );
+        console.log('Seeded Auction Service Management into services.');
+      }
+    }
+  }
+
+  // 5. Ensure auc_leagues.slug column exists & backfill any legacy rows
+  try {
+    const colCheck = await query("SHOW COLUMNS FROM auc_leagues LIKE 'slug'");
+    if (colCheck.rowCount === 0) {
+      await query('ALTER TABLE auc_leagues ADD COLUMN slug VARCHAR(80) NULL UNIQUE AFTER id');
+    }
+    const missingSlugs = await query('SELECT id, name FROM auc_leagues WHERE slug IS NULL OR slug = ""');
+    for (const row of missingSlugs.rows) {
+      const baseSlug =
+        String(row.name || '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '')
+          .slice(0, 68) || 'league';
+      let candidate = baseSlug;
+      let n = 2;
+      while (true) {
+        const dup = await query('SELECT id FROM auc_leagues WHERE slug = ? AND id <> ?', [
+          candidate,
+          row.id,
+        ]);
+        if (dup.rowCount === 0) break;
+        candidate = `${baseSlug.slice(0, 64)}-${n++}`;
+      }
+      await query('UPDATE auc_leagues SET slug = ? WHERE id = ?', [candidate, row.id]);
+    }
+  } catch (err) {
+    console.warn('Auction slug migration note:', err.message);
+  }
+
+  // 6. Auction owner password (from env if auc_owner has not been configured yet)
+  if (AUCTION_OWNER_PASSWORD && AUCTION_OWNER_PASSWORD.length >= 8) {
+    const ownerRes = await query('SELECT id FROM auc_owner WHERE id = 1');
+    if (ownerRes.rowCount === 0) {
+      const hash = await bcrypt.hash(AUCTION_OWNER_PASSWORD, 10);
+      await query('INSERT INTO auc_owner (id, pass_hash) VALUES (1, ?)', [hash]);
+      console.log('Seeded auction owner password from AUCTION_OWNER_PASSWORD.');
+    }
   }
 }
 

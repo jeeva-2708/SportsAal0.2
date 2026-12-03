@@ -745,3 +745,82 @@
     justify-content: center;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Plain Overview Layout (Auction Service Management — No Cards / No Buttons)
+   -------------------------------------------------------------------------- */
+.svc-plain-overview {
+  margin-bottom: 4rem;
+}
+
+.svc-plain-lead {
+  font-family: 'Barlow', sans-serif;
+  font-size: 1.08rem;
+  line-height: 1.7;
+  color: #cbd5e1;
+  max-width: 780px;
+  margin: 0 0 2.75rem;
+}
+
+.svc-plain-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 2.25rem;
+}
+
+.svc-plain-heading {
+  font-family: 'Anton', sans-serif;
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 1rem;
+}
+
+.svc-plain-copy {
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.98rem;
+  line-height: 1.68;
+  color: #9ca3af;
+  margin: 0 0 1.15rem;
+}
+
+.svc-plain-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.svc-plain-list li {
+  position: relative;
+  padding-left: 1.4rem;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.97rem;
+  line-height: 1.62;
+  color: #d1d5db;
+}
+
+.svc-plain-list li::before {
+  content: '—';
+  position: absolute;
+  left: 0;
+  color: var(--color-primary, #ff2b2b);
+  font-weight: 700;
+}
+
+.svc-plain-list li strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .svc-plain-sections {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}

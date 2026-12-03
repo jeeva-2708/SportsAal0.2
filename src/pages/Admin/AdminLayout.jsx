@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { authApi } from '../../lib/api.js';
 import { useSiteData, broadcastCmsUpdate } from '../../context/SiteDataContext.jsx';
 import logoDarkImg from '../../assets/logos/sportsaal-logo.png';
@@ -195,6 +195,11 @@ function AdminLayoutContent() {
               ))}
             </div>
           )}
+
+          <div className="admin-nav-group">Auction Management</div>
+          <Link to="/auction/owner" className="admin-nav-link">
+            <span>Auction Owner Login</span>
+          </Link>
 
           <div className="admin-nav-group">Inbox &amp; Account</div>
           {OPERATIONS_MENUS.map((entry) => (

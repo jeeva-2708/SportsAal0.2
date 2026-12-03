@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>SportsaalBid Owner Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand"><span class="brand-mark">🏏</span><b>Sportsaal<span>Bid</span></b></a>
+      <span class="nav-status">Owner panel <button class="btn btn-outline btn-sm" id="logoutBtn" hidden style="margin-left:10px">Log out</button></span>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="container" id="loginView" hidden style="margin-top:40px;max-width:460px">
+    <form id="ownerLogin" class="card-form">
+      <span class="kicker">OWNER ONLY</span>
+      <h2 class="h2-sm">Owner login</h2>
+      <label>Owner password<input name="pass" type="password" required autocomplete="current-password" /></label>
+      <button class="btn btn-lime full">Log in →</button>
+    </form>
+  </section>
+
+  <!-- PANEL -->
+  <section class="container" id="panelView" hidden style="margin-top:24px">
+    <div class="create-grid">
+      <form id="newForm" class="card-form" autocomplete="off">
+        <span class="kicker">NEW LEAGUE</span>
+        <h2 class="h2-sm">Create a league</h2>
+        <div class="radio-row">
+          <label><input type="radio" name="type" value="customer" checked /> Customer (rental · timer)</label>
+          <label><input type="radio" name="type" value="own" /> My own (no timer)</label>
+        </div>
+        <label>League name *<input name="name" required maxlength="60" placeholder="e.g. Veterans Premier League 2026" /></label>
+        <label>Team purse (₹)<input name="purse" type="number" min="0" step="100" value="100000" required /></label>
+        <div class="two" data-cust>
+          <label>Customer name<input name="customer" maxlength="60" placeholder="e.g. Ramesh" /></label>
+          <label>Customer WhatsApp no.<input name="phone" maxlength="15" inputmode="tel" placeholder="10-digit mobile" /></label>
+        </div>
+        <p class="note" data-cust>A unique username and password are created for this customer. The password is shown <b>only once</b> — send it right away (you can make a new one later with “New password”).</p>
+        <button class="btn btn-lime full" id="newBtn">Create league →</button>
+      </form>
+
+      <div class="card-form" id="credCard" hidden>
+        <span class="kicker">SEND TO THE CUSTOMER</span>
+        <h2 class="h2-sm" id="credTitle"></h2>
+        <div class="cred-box" id="credText"></div>
+        <div class="org-link-actions">
+          <button class="btn btn-lime btn-sm" id="credCopy">Copy message</button>
+          <a class="btn btn-outline btn-sm" id="credWa" target="_blank" rel="noopener">Send on WhatsApp ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-form" style="margin-top:20px">
+      <div class="form-head"><h3>All leagues</h3><button class="btn btn-outline btn-sm" id="refreshBtn">↻ Refresh</button></div>
+      <div class="owner-wrap">
+        <table class="owner-table">
+          <thead><tr><th>League</th><th>Customer / login</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="leagueRows"><tr><td colspan="4">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-form" id="linksCard" hidden style="margin-top:20px">
+      <span class="kicker">LINKS</span>
+      <h2 class="h2-sm" id="linksTitle"></h2>
+      <div class="links" id="links"></div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="owner.js"></script>
+</body>
+</html>

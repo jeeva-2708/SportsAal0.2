@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SportsaalBid Big Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="display.css" />
+</head>
+<body class="stage-body screen-body">
+  <div class="stage" id="stage">
+    <header class="bs-top">
+      <span class="brand-mark">🏏</span>
+      <b id="bsLeague">SportsaalBid</b>
+      <span class="bs-live"><i class="dot" id="connDot"></i> <span id="bsPhase">LIVE AUCTION</span></span>
+    </header>
+
+    <main class="bs-main" id="bsMain"></main>
+
+    <footer class="bs-teams" id="bsTeams"></footer>
+    <div class="bs-result" id="bsResult" hidden></div>
+    <div class="bs-mode" id="bsMode" hidden></div>
+  </div>
+  <button class="fs-btn" id="fsBtn" title="Full screen">⛶ Full screen</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="display.js"></script>
+  <script>
+    function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); $("#stage").style.transform = `translate(-50%,-50%) scale(${s})`; }
+    addEventListener("resize", fit); fit();
+    $("#fsBtn").addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})));
+
+    function render() {
+      const i = liveInfo();
+      document.title = DB.league.name + " · Big screen";
+      $("#bsLeague").textContent = DB.league.name;
+      $("#bsPhase").textContent = !i.p ? "AUCTION LOBBY" : i.sold ? "SOLD" : i.unsold ? "UNSOLD" : i.phase === "hammer" ? "GOING… GOING…" : "LIVE BIDDING";
+
+      if (!i.p) {
+        const sold = DB.players.filter((p) => p.status === "sold").length;
+        setHTML($("#bsMain"), `<div class="bs-idle"><span class="eyebrow"><i></i> ${esc(DB.league.name.toUpperCase())}</span>
+          <h1>Next player coming up…</h1><p>${sold} of ${DB.players.length} players sold · ${DB.teams.length} teams</p></div>`);
+      } else {
+        const p = i.p;
+        setHTML($("#bsMain"), `
+          <div class="bs-photo"><span class="bs-no">#${p.no}</span><div class="bs-av">${avatarHTML(p)}</div></div>
+          <div class="bs-info">
+            <span class="bs-role">${esc(p.role)}</span>
+            <h1>${esc(p.name)}</h1>
+            <p class="bs-style">${esc(styleText(p))}</p>
+            <div class="bs-stats">${statsChips(p)}</div>
+            <div class="bs-hist">${historyLine(p, 2)}</div>
+            <p class="bs-base">Base price <b>${inr(p.base)}</b></p>
+          </div>
+          <div class="bs-bidbox">
+            <small>${i.sold ? "SOLD FOR" : "CURRENT BID"}</small>
+            <div class="bs-bid">${inr(i.amount)}</div>
+            ${i.active ? `<p class="bs-next">Next bid <b>${inr(i.next)}</b></p>` : ""}
+          </div>`);
+      }
+      setHTML($("#bsTeams"), teamStripHTML());
+
+      // Team balances / final results, chosen on the auctioneer page.
+      const mode = screenMode(), m = $("#bsMode");
+      m.hidden = mode === "live";
+      m.className = "bs-mode mode-" + mode;
+      if (mode === "balances") setHTML(m, balancesHTML());
+      if (mode === "results") setHTML(m, resultsHTML(true));
+
+      // Sold / unsold takeover stays up until the next player is loaded.
+      const r = $("#bsResult");
+      if (mode === "live" && i.p && (i.sold || i.unsold)) {
+        r.hidden = false;
+        r.className = "bs-result " + (i.sold ? "sold" : "unsold") + (freshResult() ? " pop" : "");
+        r.style.setProperty("--tc", i.buyer?.color || "#ff5d5d");
+        setHTML(r, i.sold
+          ? `<div class="bsr-card"><div class="bsr-av">${avatarHTML(i.p)}</div><small>#${i.p.no} ${esc(i.p.name)}</small>${logoImg(i.buyer, "bsr-logo")}<h2>SOLD TO</h2><h1>${esc(i.buyer?.name || "")}</h1><div class="bsr-amt">${inr(i.amount)}</div></div>`
+          : `<div class="bsr-card"><div class="bsr-av">${avatarHTML(i.p)}</div><small>#${i.p.no} ${esc(i.p.name)}</small><h1>UNSOLD</h1></div>`);
+      } else { r.hidden = true; freshResult(); }
+    }
+    startDisplay(render);
+    // Rotate results pages when everything can't fit on one screen.
+    setInterval(() => { if (screenMode() === "results" && RES_PAGES > 1) { RES_PAGE = (RES_PAGE + 1) % RES_PAGES; render(); } }, 10000);
+  </script>
+</body>
+</html>

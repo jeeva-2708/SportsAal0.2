@@ -23,6 +23,7 @@ export const DEFAULT_MEDIA_ASSETS = [
   { key: 'svc-tech', title: 'Sports Technology Cover', alt: 'Sports Technology & Live Streaming', tag: 'services', srcRel: 'images/our-services/sports-technology.png', destName: 'svc-technology.png' },
   { key: 'svc-sportswear', title: 'Sportswear & Products Cover', alt: 'Sportswear & Products', tag: 'services', srcRel: 'images/our-work/sportswear-products.webp', destName: 'svc-sportswear.webp' },
   { key: 'svc-corporate', title: 'Corporate Events Cover', alt: 'Corporate Cricket Events', tag: 'services', srcRel: 'images/our-work/corporate-events.webp', destName: 'svc-corporate.webp' },
+  { key: 'svc-auction', title: 'Auction Service Management Cover', alt: 'Auction Service Management', tag: 'services', srcRel: 'images/our-work/cricket-tournaments.webp', destName: 'svc-auction.webp' },
 
   // Service Sub-Items visuals
   { key: 'item-greenfield', title: 'Greenfield Cricket Ground', alt: 'Greenfield Championship Ground', tag: 'service-items', srcRel: 'images/venues/venue-greenfield.png', destName: 'venue-greenfield.png' },
@@ -230,6 +231,7 @@ export function buildInitialSections(mediaMap) {
         { value: 'sports-technology', label: 'Sports Technology & Live Streaming' },
         { value: 'sportswear-products', label: 'Sportswear & Custom Merchandise' },
         { value: 'corporate-events', label: 'Corporate Cricket Events' },
+        { value: 'auction-service-management', label: 'Auction Service Management (SportsaalBid)' },
         { value: 'general', label: 'General Inquiry' },
       ],
     },
@@ -589,6 +591,19 @@ export function buildInitialServices(mediaMap) {
           sort_order: 2,
         },
       ],
+    },
+    {
+      slug: 'auction-service-management',
+      title: 'AUCTION SERVICE MANAGEMENT',
+      tagline: 'BUILD THE SQUAD. WIN EVERY BID.',
+      category: 'LIVE PLAYER AUCTION OPERATIONS',
+      short_description:
+        'Turnkey cricket player auction management featuring digital team purse control, live big-screen displays, broadcast stream overlays, and instant squad reports.',
+      cardKey: 'svc-auction',
+      heroKey: 'svc-auction',
+      is_featured_home: true,
+      sort_order: 8,
+      items: [],
     },
   ].map((s) => ({
     ...s,
