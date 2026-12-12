@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../../lib/api.js';
+import PasswordInput from '../../components/common/PasswordInput/PasswordInput.jsx';
 import logoDarkImg from '../../assets/logos/sportsaal-logo.png';
 import './Admin.css';
 
@@ -102,9 +103,8 @@ export default function AdminLogin() {
 
             <div className="admin-field-group">
               <label htmlFor="admin-password" className="admin-label">Password</label>
-              <input
+              <PasswordInput
                 id="admin-password"
-                type="password"
                 className="admin-input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

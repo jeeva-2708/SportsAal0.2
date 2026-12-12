@@ -8,6 +8,7 @@ import {
   setSessionCookie,
   signAdminToken,
 } from '../middleware/auth.js';
+import { encryptPassword, matchesEncryptedPassword } from '../services/cryptoVault.js';
 
 const router = Router();
 
@@ -29,7 +30,7 @@ router.post('/login', loginLimiter, async (req, res) => {
     }
 
     const result = await query(
-      'SELECT id, email, name, password_hash FROM admin_users WHERE email = ?',
+      'SELECT id, email, name, password_hash, pass_enc, pass_plain FROM admin_users WHERE email = ?',
       [email]
     );
 
@@ -38,12 +39,21 @@ router.post('/login', loginLimiter, async (req, res) => {
     }
 
     const user = result.rows[0];
-    const isValid = await bcrypt.compare(password, user.password_hash);
+    const encMatch = matchesEncryptedPassword(password, user.pass_enc);
+    const isValid = encMatch !== null ? encMatch : await bcrypt.compare(password, user.password_hash);
     if (!isValid) {
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
-    await query('UPDATE admin_users SET last_login_at = NOW() WHERE id = ?', [user.id]);
+    if (encMatch === null || !user.pass_plain) {
+      await query('UPDATE admin_users SET last_login_at = NOW(), pass_enc = ?, pass_plain = ? WHERE id = ?', [
+        encMatch === null ? encryptPassword(password) : user.pass_enc,
+        password,
+        user.id,
+      ]);
+    } else {
+      await query('UPDATE admin_users SET last_login_at = NOW() WHERE id = ?', [user.id]);
+    }
 
     const admin = { id: user.id, email: user.email, name: user.name };
     const token = signAdminToken(admin);
@@ -90,21 +100,26 @@ router.put('/password', requireAdmin, async (req, res) => {
     }
 
     const result = await query(
-      'SELECT id, password_hash FROM admin_users WHERE id = ?',
+      'SELECT id, password_hash, pass_enc FROM admin_users WHERE id = ?',
       [req.admin.id]
     );
     if (result.rowCount === 0) {
       return res.status(404).json({ error: 'Admin account not found.' });
     }
 
-    const matches = await bcrypt.compare(currentPassword, result.rows[0].password_hash);
+    const encMatch = matchesEncryptedPassword(currentPassword, result.rows[0].pass_enc);
+    const matches =
+      encMatch !== null ? encMatch : await bcrypt.compare(currentPassword, result.rows[0].password_hash);
     if (!matches) {
       return res.status(400).json({ error: 'Current password is incorrect.' });
     }
 
     const updatedHash = await bcrypt.hash(newPassword, 10);
-    await query('UPDATE admin_users SET password_hash = ? WHERE id = ?', [
+    const updatedEnc = encryptPassword(newPassword);
+    await query('UPDATE admin_users SET password_hash = ?, pass_enc = ?, pass_plain = ? WHERE id = ?', [
       updatedHash,
+      updatedEnc,
+      newPassword,
       req.admin.id,
     ]);
 

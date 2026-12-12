@@ -18,6 +18,11 @@ uploads/
 .env.test.local
 .env.production.local
 
+# Sportsaal Score runtime credentials & customer accounts (never commit)
+sportsaal-score/data/accounts.json
+sportsaal-score/data/admin-login.txt
+**/admin-login.txt
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

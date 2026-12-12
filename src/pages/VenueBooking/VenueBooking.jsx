@@ -103,8 +103,13 @@ export default function VenueBooking() {
   // Handle slot reservation
   const handleConfirmBooking = (e) => {
     e.preventDefault();
+    const digits = phoneNumber.replace(/\D/g, '');
     if (!phoneNumber || !captainName) {
       alert('Please provide your name and phone number to complete the booking.');
+      return;
+    }
+    if (digits.length !== 10) {
+      alert('Please enter a valid 10-digit phone number.');
       return;
     }
     setBookingSuccess(true);

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
+import { normalizePhone10 } from '../services/cryptoVault.js';
 
 const router = Router();
 
@@ -124,7 +125,11 @@ router.post('/contact', async (req, res) => {
   try {
     const name = String(req.body?.name || '').trim();
     const email = String(req.body?.email || '').trim();
-    const phone = String(req.body?.phone || '').trim();
+    const phoneCheck = normalizePhone10(req.body?.phone);
+    if (!phoneCheck.valid) {
+      return res.status(400).json({ error: 'Phone number must be 10 digits.' });
+    }
+    const phone = phoneCheck.digits;
     const subject = String(req.body?.subject || '').trim();
     const message = String(req.body?.message || '').trim();
 

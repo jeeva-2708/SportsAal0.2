@@ -15,6 +15,8 @@ import {
   buildInitialServices,
   DEFAULT_MEDIA_ASSETS,
 } from './seedData.js';
+import { ensureScoreSeed } from './services/scoreService.js';
+import { encryptPassword, decryptPassword } from './services/cryptoVault.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -64,17 +66,43 @@ function syncDefaultFilesToUploads() {
 }
 
 export async function seedDatabaseIfNeeded() {
+  for (const tbl of ['admin_users', 'auc_owner', 'auc_accounts', 'score_accounts']) {
+    try {
+      const col = await query(`SHOW COLUMNS FROM ${tbl} LIKE 'pass_enc'`);
+      if (col.rowCount === 0) {
+        await query(`ALTER TABLE ${tbl} ADD COLUMN pass_enc TEXT NULL`);
+      }
+      const plainCol = await query(`SHOW COLUMNS FROM ${tbl} LIKE 'pass_plain'`);
+      if (plainCol.rowCount === 0) {
+        await query(`ALTER TABLE ${tbl} ADD COLUMN pass_plain VARCHAR(255) NULL`);
+      }
+      const pk = tbl === 'auc_accounts' ? 'league_id' : 'id';
+      const missing = await query(
+        `SELECT ${pk} AS pk, pass_enc FROM ${tbl} WHERE pass_plain IS NULL AND pass_enc IS NOT NULL`
+      );
+      for (const row of missing.rows) {
+        const plain = decryptPassword(row.pass_enc);
+        if (plain) {
+          await query(`UPDATE ${tbl} SET pass_plain = ? WHERE ${pk} = ?`, [plain, row.pk]);
+        }
+      }
+    } catch (err) {
+      console.warn(`Column migration note (${tbl}.pass_enc/pass_plain):`, err.message);
+    }
+  }
+
   const assetFiles = syncDefaultFilesToUploads();
 
   // 1. Admin user
   const adminCount = await query('SELECT COUNT(*) AS cnt FROM admin_users');
   if (adminCount.rows[0].cnt === 0) {
     const passwordHash = await bcrypt.hash(ADMIN_DEFAULTS.password, 10);
+    const passEnc = encryptPassword(ADMIN_DEFAULTS.password);
     await query(
-      `INSERT INTO admin_users (email, name, password_hash)
-       VALUES (?, ?, ?)
+      `INSERT INTO admin_users (email, name, password_hash, pass_enc, pass_plain)
+       VALUES (?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE email = email`,
-      [ADMIN_DEFAULTS.email.toLowerCase(), ADMIN_DEFAULTS.name, passwordHash]
+      [ADMIN_DEFAULTS.email.toLowerCase(), ADMIN_DEFAULTS.name, passwordHash, passEnc, ADMIN_DEFAULTS.password]
     );
     console.log(`Seeded default admin user (${ADMIN_DEFAULTS.email}).`);
   }
@@ -171,31 +199,33 @@ export async function seedDatabaseIfNeeded() {
     console.log(`Seeded ${initialServices.length} services with sample items.`);
   } else {
     const initialServices = buildInitialServices(mediaMap);
-    const auctionSvc = initialServices.find((s) => s.slug === 'auction-service-management');
-    if (auctionSvc) {
-      const exists = await query('SELECT id FROM services WHERE slug = ?', [auctionSvc.slug]);
-      if (exists.rowCount === 0) {
-        await query(
-          `INSERT INTO services
-            (slug, title, tagline, category, short_description, card_image, card_media_id, hero_image, hero_media_id, is_featured_home, is_active, sort_order, display_config)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            auctionSvc.slug,
-            auctionSvc.title,
-            auctionSvc.tagline,
-            auctionSvc.category,
-            auctionSvc.short_description,
-            auctionSvc.card_image,
-            auctionSvc.card_media_id,
-            auctionSvc.hero_image,
-            auctionSvc.hero_media_id,
-            auctionSvc.is_featured_home,
-            true,
-            auctionSvc.sort_order,
-            JSON.stringify(auctionSvc.display_config),
-          ]
-        );
-        console.log('Seeded Auction Service Management into services.');
+    for (const extraSlug of ['auction-service-management', 'sportsaal-score']) {
+      const extraSvc = initialServices.find((s) => s.slug === extraSlug);
+      if (extraSvc) {
+        const exists = await query('SELECT id FROM services WHERE slug = ?', [extraSvc.slug]);
+        if (exists.rowCount === 0) {
+          await query(
+            `INSERT INTO services
+              (slug, title, tagline, category, short_description, card_image, card_media_id, hero_image, hero_media_id, is_featured_home, is_active, sort_order, display_config)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              extraSvc.slug,
+              extraSvc.title,
+              extraSvc.tagline,
+              extraSvc.category,
+              extraSvc.short_description,
+              extraSvc.card_image,
+              extraSvc.card_media_id,
+              extraSvc.hero_image,
+              extraSvc.hero_media_id,
+              extraSvc.is_featured_home,
+              true,
+              extraSvc.sort_order,
+              JSON.stringify(extraSvc.display_config),
+            ]
+          );
+          console.log(`Seeded ${extraSvc.title} into services.`);
+        }
       }
     }
   }
@@ -236,10 +266,18 @@ export async function seedDatabaseIfNeeded() {
     const ownerRes = await query('SELECT id FROM auc_owner WHERE id = 1');
     if (ownerRes.rowCount === 0) {
       const hash = await bcrypt.hash(AUCTION_OWNER_PASSWORD, 10);
-      await query('INSERT INTO auc_owner (id, pass_hash) VALUES (1, ?)', [hash]);
+      const passEnc = encryptPassword(AUCTION_OWNER_PASSWORD);
+      await query('INSERT INTO auc_owner (id, pass_hash, pass_enc, pass_plain) VALUES (1, ?, ?, ?)', [
+        hash,
+        passEnc,
+        AUCTION_OWNER_PASSWORD,
+      ]);
       console.log('Seeded auction owner password from AUCTION_OWNER_PASSWORD.');
     }
   }
+
+  // 7. Sportsaal Score initial admin & main stream
+  await ensureScoreSeed();
 }
 
 export async function bootstrapDatabase() {

@@ -24,6 +24,7 @@ export const DEFAULT_MEDIA_ASSETS = [
   { key: 'svc-sportswear', title: 'Sportswear & Products Cover', alt: 'Sportswear & Products', tag: 'services', srcRel: 'images/our-work/sportswear-products.webp', destName: 'svc-sportswear.webp' },
   { key: 'svc-corporate', title: 'Corporate Events Cover', alt: 'Corporate Cricket Events', tag: 'services', srcRel: 'images/our-work/corporate-events.webp', destName: 'svc-corporate.webp' },
   { key: 'svc-auction', title: 'Auction Service Management Cover', alt: 'Auction Service Management', tag: 'services', srcRel: 'images/our-work/cricket-tournaments.webp', destName: 'svc-auction.webp' },
+  { key: 'svc-score', title: 'Sportsaal Score Cover', alt: 'Sportsaal Score Live Overlays', tag: 'services', srcRel: 'images/our-work/live-streaming.webp', destName: 'svc-score.webp' },
 
   // Service Sub-Items visuals
   { key: 'item-greenfield', title: 'Greenfield Cricket Ground', alt: 'Greenfield Championship Ground', tag: 'service-items', srcRel: 'images/venues/venue-greenfield.png', destName: 'venue-greenfield.png' },
@@ -232,6 +233,7 @@ export function buildInitialSections(mediaMap) {
         { value: 'sportswear-products', label: 'Sportswear & Custom Merchandise' },
         { value: 'corporate-events', label: 'Corporate Cricket Events' },
         { value: 'auction-service-management', label: 'Auction Service Management (SportsaalBid)' },
+        { value: 'sportsaal-score', label: 'Sportsaal Score (Live Scoring & OBS Overlays)' },
         { value: 'general', label: 'General Inquiry' },
       ],
     },
@@ -603,6 +605,19 @@ export function buildInitialServices(mediaMap) {
       heroKey: 'svc-auction',
       is_featured_home: true,
       sort_order: 8,
+      items: [],
+    },
+    {
+      slug: 'sportsaal-score',
+      title: 'SPORTSAAL SCORE',
+      tagline: 'LIVE SCORING. BROADCAST READY.',
+      category: 'LIVE CRICKET SCORING & OBS OVERLAYS',
+      short_description:
+        'Turn live CricHeroes or custom-scored cricket matches into broadcast-ready 1920×1080 OBS scorecard overlays with instant event animations, player cards, and multi-stream control.',
+      cardKey: 'svc-score',
+      heroKey: 'svc-score',
+      is_featured_home: true,
+      sort_order: 9,
       items: [],
     },
   ].map((s) => ({

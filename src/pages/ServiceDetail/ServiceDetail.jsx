@@ -110,6 +110,8 @@ export default function ServiceDetail({ forcedSlug = null }) {
   };
 
   const isAuctionOverview = service.slug === 'auction-service-management';
+  const isScoreOverview = service.slug === 'sportsaal-score';
+  const isPlainOverview = isAuctionOverview || isScoreOverview;
 
   return (
     <article className="service-detail-page">
@@ -125,65 +127,126 @@ export default function ServiceDetail({ forcedSlug = null }) {
           <span className="breadcrumb-current" aria-current="page">{service.title}</span>
         </nav>
 
-        {isAuctionOverview ? (
-          <section className="svc-plain-overview" id="offerings">
-            <div className="narrative-tag">
-              <span className="tag-line" />
-              <span className="tag-title">{service.category || 'LIVE PLAYER AUCTION OPERATIONS'}</span>
-            </div>
-
-            <h1 className="service-hero-heading">
-              <span className="heading-primary">AUCTION SERVICE </span>
-              <span className="heading-accent">MANAGEMENT</span>
-            </h1>
-
-            {service.short_description && (
-              <p className="svc-plain-lead">{service.short_description}</p>
-            )}
-
-            <div className="svc-plain-sections">
-              <div className="svc-plain-block">
-                <h2 className="svc-plain-heading">
-                  WHAT WE <span className="text-red">DO</span>
-                </h2>
-                <p className="svc-plain-copy">
-                  We run end-to-end digital cricket player auctions for corporate leagues, clubs, and tournament organizers — handling player registration, team purse governance, live bidding control, venue display screens, and post-auction squad documentation.
-                </p>
-                <ul className="svc-plain-list">
-                  <li>Set up teams, custom purse budgets, squad size limits, and price-tier bidding steps.</li>
-                  <li>Organize player pools with photos, playing roles, batting/bowling styles, and career statistics.</li>
-                  <li>Operate fast, error-free live bidding with instant sold, unsold, undo, and re-auction handling.</li>
-                  <li>Enforce real-time max-bid protection so teams never overspend beyond their remaining minimum squad reserve.</li>
-                </ul>
+        {isPlainOverview ? (
+          isScoreOverview ? (
+            <section className="svc-plain-overview" id="offerings">
+              <div className="narrative-tag">
+                <span className="tag-line" />
+                <span className="tag-title">{service.category || 'LIVE CRICKET SCORING & OBS OVERLAYS'}</span>
               </div>
 
-              <div className="svc-plain-block">
-                <h2 className="svc-plain-heading">
-                  WHAT WE <span className="text-red">OFFER</span>
-                </h2>
-                <ul className="svc-plain-list">
-                  <li>
-                    <strong>Organizer Registration Desk:</strong> Easy setup for team rosters, player profiles, base prices, and CricHeroes career stats.
-                  </li>
-                  <li>
-                    <strong>Auctioneer Control Console:</strong> Keyboard-driven bidding workflow with team shortcut keys, bid history, and instant confirmation.
-                  </li>
-                  <li>
-                    <strong>1920×1080 Venue Big Screen:</strong> High-contrast projector display showing live player spotlights, current bids, team purses, and sold banners.
-                  </li>
-                  <li>
-                    <strong>Mobile Live Team View:</strong> Real-time phone view for team owners and captains to track squads, balances, and maximum allowed bids.
-                  </li>
-                  <li>
-                    <strong>YouTube &amp; OBS Stream Overlay:</strong> Broadcast-ready 1920×1080 transparent overlay with dedicated table and auctioneer camera windows.
-                  </li>
-                  <li>
-                    <strong>Instant Squad Reports:</strong> One-click downloadable Excel (.xlsx), PDF, and CSV team-by-team auction results.
-                  </li>
-                </ul>
+              <h1 className="service-hero-heading">
+                <span className="heading-primary">SPORTSAAL </span>
+                <span className="heading-accent">SCORE</span>
+              </h1>
+
+              {service.short_description && (
+                <p className="svc-plain-lead">{service.short_description}</p>
+              )}
+
+              <div className="svc-plain-sections">
+                <div className="svc-plain-block">
+                  <h2 className="svc-plain-heading">
+                    WHAT WE <span className="text-red">DO</span>
+                  </h2>
+                  <p className="svc-plain-copy">
+                    We power broadcast-grade live cricket scorecards for YouTube streams, turf tournaments, and local leagues — syncing directly with CricHeroes match links or our built-in ball-by-ball scorer and rendering real-time 1920×1080 transparent overlays for OBS Studio.
+                  </p>
+                  <ul className="svc-plain-list">
+                    <li>Connect any public CricHeroes match link or score matches directly ball-by-ball with full undo and extras support.</li>
+                    <li>Trigger instant FOUR, SIX, and OUT animations, player milestone cards (50s/100s), and over/innings summaries automatically.</li>
+                    <li>Switch between multiple broadcast themes, classic/retro layouts, team colors, and custom team or brand logos on the fly.</li>
+                    <li>Manage multiple concurrent grounds and broadcast streams under dedicated 365-day customer logins.</li>
+                  </ul>
+                </div>
+
+                <div className="svc-plain-block">
+                  <h2 className="svc-plain-heading">
+                    WHAT WE <span className="text-red">OFFER</span>
+                  </h2>
+                  <ul className="svc-plain-list">
+                    <li>
+                      <strong>Live Broadcast Studio:</strong> Paste a match link, customize team names and logos, pick overlay layouts, and trigger panels or animations in real time.
+                    </li>
+                    <li>
+                      <strong>1920×1080 Transparent OBS Overlay:</strong> Ready-to-use browser source displaying live score bars, batters, bowler stats, chase targets, and projected scores.
+                    </li>
+                    <li>
+                      <strong>Built-In Ball-by-Ball Scorer:</strong> Dedicated scoring console supporting runs, wides, no-balls, byes, leg-byes, wickets, strike rotation, and full innings cards.
+                    </li>
+                    <li>
+                      <strong>Multi-Stream &amp; Ground Support:</strong> Run separate overlay links per ground or broadcast with independent match settings and sponsor tickers.
+                    </li>
+                    <li>
+                      <strong>Multiple Broadcast Themes:</strong> Choose from classic Sportsaal styling and tournament-inspired broadcast themes tailored for live streams.
+                    </li>
+                    <li>
+                      <strong>Managed Customer Accounts:</strong> Annual 365-day single-session customer logins with isolated streams and instant admin access control.
+                    </li>
+                  </ul>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          ) : (
+            <section className="svc-plain-overview" id="offerings">
+              <div className="narrative-tag">
+                <span className="tag-line" />
+                <span className="tag-title">{service.category || 'LIVE PLAYER AUCTION OPERATIONS'}</span>
+              </div>
+
+              <h1 className="service-hero-heading">
+                <span className="heading-primary">AUCTION SERVICE </span>
+                <span className="heading-accent">MANAGEMENT</span>
+              </h1>
+
+              {service.short_description && (
+                <p className="svc-plain-lead">{service.short_description}</p>
+              )}
+
+              <div className="svc-plain-sections">
+                <div className="svc-plain-block">
+                  <h2 className="svc-plain-heading">
+                    WHAT WE <span className="text-red">DO</span>
+                  </h2>
+                  <p className="svc-plain-copy">
+                    We run end-to-end digital cricket player auctions for corporate leagues, clubs, and tournament organizers — handling player registration, team purse governance, live bidding control, venue display screens, and post-auction squad documentation.
+                  </p>
+                  <ul className="svc-plain-list">
+                    <li>Set up teams, custom purse budgets, squad size limits, and price-tier bidding steps.</li>
+                    <li>Organize player pools with photos, playing roles, batting/bowling styles, and career statistics.</li>
+                    <li>Operate fast, error-free live bidding with instant sold, unsold, undo, and re-auction handling.</li>
+                    <li>Enforce real-time max-bid protection so teams never overspend beyond their remaining minimum squad reserve.</li>
+                  </ul>
+                </div>
+
+                <div className="svc-plain-block">
+                  <h2 className="svc-plain-heading">
+                    WHAT WE <span className="text-red">OFFER</span>
+                  </h2>
+                  <ul className="svc-plain-list">
+                    <li>
+                      <strong>Organizer Registration Desk:</strong> Easy setup for team rosters, player profiles, base prices, and CricHeroes career stats.
+                    </li>
+                    <li>
+                      <strong>Auctioneer Control Console:</strong> Keyboard-driven bidding workflow with team shortcut keys, bid history, and instant confirmation.
+                    </li>
+                    <li>
+                      <strong>1920×1080 Venue Big Screen:</strong> High-contrast projector display showing live player spotlights, current bids, team purses, and sold banners.
+                    </li>
+                    <li>
+                      <strong>Mobile Live Team View:</strong> Real-time phone view for team owners and captains to track squads, balances, and maximum allowed bids.
+                    </li>
+                    <li>
+                      <strong>YouTube &amp; OBS Stream Overlay:</strong> Broadcast-ready 1920×1080 transparent overlay with dedicated table and auctioneer camera windows.
+                    </li>
+                    <li>
+                      <strong>Instant Squad Reports:</strong> One-click downloadable Excel (.xlsx), PDF, and CSV team-by-team auction results.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+          )
         ) : (
           <>
             {/* 2. Dynamic Offerings List OR Coming Soon Empty State */}

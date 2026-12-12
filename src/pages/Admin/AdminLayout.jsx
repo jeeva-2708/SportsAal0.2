@@ -196,10 +196,23 @@ function AdminLayoutContent() {
             </div>
           )}
 
-          <div className="admin-nav-group">Auction Management</div>
-          <Link to="/auction/owner" className="admin-nav-link">
-            <span>Auction Owner Login</span>
-          </Link>
+          <div className="admin-nav-group">Sportsaal Apps</div>
+          <a
+            href="/auction/owner"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="admin-nav-link"
+          >
+            <span>Sportsaal Bid ↗</span>
+          </a>
+          <a
+            href="/score/admin"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="admin-nav-link"
+          >
+            <span>Sportsaal Score ↗</span>
+          </a>
 
           <div className="admin-nav-group">Inbox &amp; Account</div>
           {OPERATIONS_MENUS.map((entry) => (

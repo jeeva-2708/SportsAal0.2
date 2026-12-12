@@ -9,6 +9,7 @@ import {
 } from './utils/auctionHelpers.js';
 import { useToast } from './hooks/useToast.js';
 import { LinksList, ToastBanner } from './components/AuctionComponents.jsx';
+import PasswordInput from '../../components/common/PasswordInput/PasswordInput.jsx';
 import './styles/auction.css';
 
 const TOKEN_KEY = 'sportsaalbid-owner';
@@ -197,6 +198,11 @@ export default function AuctionOwnerPage() {
   const handleCreate = async (e) => {
     e.preventDefault();
     const isCust = leagueType === 'customer';
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (isCust && phone.trim() && phoneDigits.length !== 10) {
+      showToast('Phone number must be 10 digits.', 'warn');
+      return;
+    }
     setCreating(true);
     try {
       const r = await callOwner(() =>
@@ -350,9 +356,8 @@ export default function AuctionOwnerPage() {
             <h2 className="h2-sm">Owner login</h2>
             <label>
               Owner password
-              <input
+              <PasswordInput
                 name="pass"
-                type="password"
                 required
                 autoComplete="current-password"
                 value={loginPass}

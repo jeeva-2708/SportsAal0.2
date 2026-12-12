@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS admin_users (
   email VARCHAR(255) UNIQUE NOT NULL,
   name VARCHAR(120) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  pass_enc TEXT NULL,
+  pass_plain VARCHAR(255) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -170,7 +172,9 @@ CREATE TABLE IF NOT EXISTS auc_live (
 
 CREATE TABLE IF NOT EXISTS auc_owner (
   id INT PRIMARY KEY DEFAULT 1,
-  pass_hash VARCHAR(255) NOT NULL
+  pass_hash VARCHAR(255) NOT NULL,
+  pass_enc TEXT NULL,
+  pass_plain VARCHAR(255) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS auc_owner_sessions (
@@ -182,6 +186,8 @@ CREATE TABLE IF NOT EXISTS auc_accounts (
   league_id CHAR(36) PRIMARY KEY,
   username VARCHAR(60) NOT NULL UNIQUE,
   pass_hash VARCHAR(255) NOT NULL,
+  pass_enc TEXT NULL,
+  pass_plain VARCHAR(255) NULL,
   customer VARCHAR(80) NULL,
   phone VARCHAR(30) NULL,
   blocked TINYINT(1) NOT NULL DEFAULT 0,
@@ -205,5 +211,62 @@ CREATE TABLE IF NOT EXISTS auc_bid_history (
   INDEX idx_auc_bid_hist_league_player (league_id, player_id, id),
   CONSTRAINT fk_auc_bh_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE,
   CONSTRAINT fk_auc_bh_player FOREIGN KEY (player_id) REFERENCES auc_players(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==========================================================================
+-- Sportsaal Score (Live Cricket Scoring & OBS Overlays) Tables
+-- ==========================================================================
+
+CREATE TABLE IF NOT EXISTS score_accounts (
+  id VARCHAR(32) PRIMARY KEY,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  name VARCHAR(80) NOT NULL,
+  contact VARCHAR(80) NOT NULL DEFAULT '',
+  is_admin TINYINT(1) NOT NULL DEFAULT 0,
+  pass_hash VARCHAR(128) NOT NULL,
+  pass_enc TEXT NULL,
+  pass_plain VARCHAR(255) NULL,
+  salt VARCHAR(64) NOT NULL,
+  session_hash VARCHAR(128) NULL,
+  session_at BIGINT NULL,
+  first_login_at BIGINT NOT NULL DEFAULT 0,
+  expires_at BIGINT NOT NULL DEFAULT 0,
+  disabled TINYINT(1) NOT NULL DEFAULT 0,
+  last_login_at BIGINT NOT NULL DEFAULT 0,
+  created_at BIGINT NOT NULL,
+  INDEX idx_score_acc_session (session_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS score_streams (
+  k VARCHAR(32) PRIMARY KEY,
+  owner_id VARCHAR(32) NOT NULL,
+  name VARCHAR(40) NOT NULL DEFAULT 'Stream 1',
+  is_first TINYINT(1) NOT NULL DEFAULT 0,
+  match_ref VARCHAR(40) NOT NULL DEFAULT '',
+  theme VARCHAR(24) NOT NULL DEFAULT 'sportsaal',
+  layout VARCHAR(24) NOT NULL DEFAULT 'classic',
+  secs INT NOT NULL DEFAULT 3,
+  auto_fx TINYINT(1) NOT NULL DEFAULT 1,
+  title VARCHAR(80) NOT NULL DEFAULT '',
+  teams_json JSON NOT NULL,
+  logo_a LONGTEXT NULL,
+  logo_b LONGTEXT NULL,
+  logo_brand LONGTEXT NULL,
+  under_json JSON NOT NULL,
+  panel VARCHAR(24) NOT NULL DEFAULT '',
+  panel_seq INT NOT NULL DEFAULT 0,
+  fx_json JSON NOT NULL,
+  rev INT NOT NULL DEFAULT 0,
+  soon TINYINT(1) NOT NULL DEFAULT 0,
+  updated_at BIGINT NOT NULL DEFAULT 0,
+  INDEX idx_score_streams_owner (owner_id),
+  CONSTRAINT fk_score_stream_owner FOREIGN KEY (owner_id) REFERENCES score_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS score_own_matches (
+  id VARCHAR(32) PRIMARY KEY,
+  match_json LONGTEXT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  INDEX idx_score_own_updated (updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

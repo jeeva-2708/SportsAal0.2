@@ -26,15 +26,25 @@ const AuctionScreenPage = lazy(() => import('./pages/Auction/AuctionScreenPage.j
 const AuctionOverlayPage = lazy(() => import('./pages/Auction/AuctionOverlayPage.jsx'));
 const AuctionTeamsPage = lazy(() => import('./pages/Auction/AuctionTeamsPage.jsx'));
 
+const ScoreStudioPage = lazy(() => import('./pages/Score/ScoreStudioPage.jsx'));
+const ScoreLoginPage = lazy(() => import('./pages/Score/ScoreLoginPage.jsx'));
+const ScoreAdminLoginPage = lazy(() => import('./pages/Score/ScoreAdminLoginPage.jsx'));
+const ScoreAdminPage = lazy(() => import('./pages/Score/ScoreAdminPage.jsx'));
+const ScoreScorerPage = lazy(() => import('./pages/Score/ScoreScorerPage.jsx'));
+const ScoreOverlayPage = lazy(() => import('./pages/Score/ScoreOverlayPage.jsx'));
+const ScoreFxPreviewPage = lazy(() => import('./pages/Score/ScoreFxPreviewPage.jsx'));
+
 function AppRoutes() {
   const location = useLocation();
   const isAdminRoute =
     location.pathname.startsWith('/admin-login') ||
     location.pathname.startsWith('/admin-portal');
   const isAuctionRoute = location.pathname.startsWith('/auction');
+  const isScoreRoute = location.pathname.startsWith('/score');
   const skipIntroForDeepLink =
     isAdminRoute ||
     isAuctionRoute ||
+    isScoreRoute ||
     location.pathname.startsWith('/services/') ||
     location.pathname.startsWith('/venues') ||
     location.pathname.startsWith('/venue-booking') ||
@@ -88,6 +98,24 @@ function AppRoutes() {
           <Route path="/auction/screen" element={<AuctionScreenPage />} />
           <Route path="/auction/overlay" element={<AuctionOverlayPage />} />
           <Route path="/auction/*" element={<Navigate to="/auction" replace />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
+  if (isScoreRoute) {
+    return (
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/score" element={<ScoreStudioPage />} />
+          <Route path="/score/login" element={<ScoreLoginPage />} />
+          <Route path="/score/admin-login" element={<ScoreAdminLoginPage />} />
+          <Route path="/score/admin" element={<ScoreAdminPage />} />
+          <Route path="/score/scorer" element={<ScoreScorerPage />} />
+          <Route path="/score/overlay" element={<ScoreOverlayPage />} />
+          <Route path="/score/overlay/:streamKey" element={<ScoreOverlayPage />} />
+          <Route path="/score/fx-preview" element={<ScoreFxPreviewPage />} />
+          <Route path="/score/*" element={<Navigate to="/score" replace />} />
         </Routes>
       </Suspense>
     );

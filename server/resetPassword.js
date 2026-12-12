@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { bootstrapDatabase } from './seed.js';
 import { query, pool } from './db.js';
 import { ADMIN_DEFAULTS } from './config.js';
+import { encryptPassword } from './services/cryptoVault.js';
 
 function parseArg(flag) {
   const idx = process.argv.indexOf(flag);
@@ -34,17 +35,18 @@ async function main() {
 
   await bootstrapDatabase();
   const passwordHash = await bcrypt.hash(newPassword, 10);
+  const passEnc = encryptPassword(newPassword);
 
   const res = await query(
-    `UPDATE admin_users SET password_hash = ? WHERE email = ?`,
-    [passwordHash, email]
+    `UPDATE admin_users SET password_hash = ?, pass_enc = ?, pass_plain = ? WHERE email = ?`,
+    [passwordHash, passEnc, newPassword, email]
   );
 
   if (res.rowCount === 0) {
     await query(
-      `INSERT INTO admin_users (email, name, password_hash)
-       VALUES (?, ?, ?)`,
-      [email, ADMIN_DEFAULTS.name, passwordHash]
+      `INSERT INTO admin_users (email, name, password_hash, pass_enc, pass_plain)
+       VALUES (?, ?, ?, ?, ?)`,
+      [email, ADMIN_DEFAULTS.name, passwordHash, passEnc, newPassword]
     );
     console.log(`Created admin user ${email} with updated bcrypt password hash.`);
   } else {

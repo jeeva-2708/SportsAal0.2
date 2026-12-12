@@ -126,6 +126,10 @@ export default function Contact() {
       newErrors.email = 'Please enter a valid email address';
     }
 
+    if (formData.phone.trim() && formData.phone.replace(/\D/g, '').length !== 10) {
+      newErrors.phone = 'Please enter a valid 10-digit phone number';
+    }
+
     if (!formData.subject) {
       newErrors.subject = 'Please select a subject';
     }

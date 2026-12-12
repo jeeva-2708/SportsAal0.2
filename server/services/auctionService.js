@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { broadcastLeagueEvent, closeLeagueClients } from './auctionRealtime.js';
+import { encryptPassword, matchesEncryptedPassword, normalizePhone10 } from './cryptoVault.js';
 
 export const DEFAULT_AUCTION_SETTINGS = {
   purse: 100000,
@@ -1054,7 +1055,8 @@ export async function customerLogin(usernameRaw, passwordRaw) {
     throw httpError(429, 'Too many wrong tries. Try again in 15 minutes.');
   }
 
-  const valid = await bcrypt.compare(password, acc.pass_hash);
+  const validEnc = matchesEncryptedPassword(password, acc.pass_enc);
+  const valid = validEnc !== null ? validEnc : await bcrypt.compare(password, acc.pass_hash);
   if (!valid) {
     const nextFails = Number(acc.fails || 0) + 1;
     if (nextFails >= 8) {
@@ -1069,7 +1071,15 @@ export async function customerLogin(usernameRaw, passwordRaw) {
     return { error: 'Wrong username or password.' };
   }
 
-  await query('UPDATE auc_accounts SET fails = 0, locked_until = NULL WHERE league_id = ?', [acc.league_id]);
+  if (validEnc === null || !acc.pass_plain) {
+    await query('UPDATE auc_accounts SET fails = 0, locked_until = NULL, pass_enc = ?, pass_plain = ? WHERE league_id = ?', [
+      validEnc === null ? encryptPassword(password) : acc.pass_enc,
+      password,
+      acc.league_id,
+    ]);
+  } else {
+    await query('UPDATE auc_accounts SET fails = 0, locked_until = NULL WHERE league_id = ?', [acc.league_id]);
+  }
 
   if (acc.blocked) {
     throw httpError(403, 'This account is blocked. Contact SportsaalBid.');
@@ -1110,14 +1120,22 @@ function generateRandomPassword() {
 }
 
 export async function ownerLogin(password) {
-  const res = await query('SELECT pass_hash FROM auc_owner WHERE id = 1');
+  const res = await query('SELECT pass_hash, pass_enc, pass_plain FROM auc_owner WHERE id = 1');
   if (res.rowCount === 0) {
     throw httpError(400, 'Owner password is not set yet. Set AUCTION_OWNER_PASSWORD in .env or run npm run auction:owner-setup.');
   }
-  const ok = await bcrypt.compare(String(password || ''), res.rows[0].pass_hash);
+  const plainOwnerPass = String(password || '');
+  const encMatch = matchesEncryptedPassword(plainOwnerPass, res.rows[0].pass_enc);
+  const ok = encMatch !== null ? encMatch : await bcrypt.compare(plainOwnerPass, res.rows[0].pass_hash);
   if (!ok) {
     await sleep(2000);
     throw httpError(401, 'Wrong owner password.');
+  }
+  if (encMatch === null || !res.rows[0].pass_plain) {
+    await query('UPDATE auc_owner SET pass_enc = ?, pass_plain = ? WHERE id = 1', [
+      encMatch === null ? encryptPassword(plainOwnerPass) : res.rows[0].pass_enc,
+      plainOwnerPass,
+    ]);
   }
   await query('DELETE FROM auc_owner_sessions WHERE expires_at < NOW(3)');
   const token = crypto.randomUUID();
@@ -1259,19 +1277,27 @@ export async function ownerCreateLeague(token, { name, settings, customer, custo
       username = `sb${crypto.randomBytes(3).toString('hex')}`;
     }
 
+    const phoneCheck = normalizePhone10(phone);
+    if (!phoneCheck.valid) {
+      throw httpError(400, 'Phone number must be 10 digits.');
+    }
+
     const plainPass = generateRandomPassword();
     const passHash = await bcrypt.hash(plainPass, 10);
+    const passEnc = encryptPassword(plainPass);
 
     await txQuery(
       conn,
-      `INSERT INTO auc_accounts (league_id, username, pass_hash, customer, phone)
-       VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO auc_accounts (league_id, username, pass_hash, pass_enc, pass_plain, customer, phone)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         leagueId,
         username,
         passHash,
+        passEnc,
+        plainPass,
         String(customerName || '').trim() || null,
-        String(phone || '').trim() || null,
+        phoneCheck.digits || null,
       ]
     );
 
@@ -1340,9 +1366,10 @@ export async function ownerLeagueAction(token, { leagueId, action, value }) {
   if (action === 'reset_password') {
     const newPass = generateRandomPassword();
     const hash = await bcrypt.hash(newPass, 10);
+    const enc = encryptPassword(newPass);
     await query(
-      'UPDATE auc_accounts SET pass_hash = ?, fails = 0, locked_until = NULL WHERE league_id = ?',
-      [hash, leagueId]
+      'UPDATE auc_accounts SET pass_hash = ?, pass_enc = ?, pass_plain = ?, fails = 0, locked_until = NULL WHERE league_id = ?',
+      [hash, enc, newPass, leagueId]
     );
     return { password: newPass, username: accRes.rows[0].username };
   }

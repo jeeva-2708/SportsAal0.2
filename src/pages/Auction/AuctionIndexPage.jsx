@@ -4,6 +4,7 @@ import { auctionApi } from './utils/auctionApi.js';
 import { linkFor, myLeagues, rememberLeague } from './utils/auctionHelpers.js';
 import { useToast } from './hooks/useToast.js';
 import { LinksList, ToastBanner } from './components/AuctionComponents.jsx';
+import PasswordInput from '../../components/common/PasswordInput/PasswordInput.jsx';
 import './styles/auction.css';
 
 export default function AuctionIndexPage() {
@@ -140,9 +141,8 @@ export default function AuctionIndexPage() {
             </label>
             <label>
               Password
-              <input
+              <PasswordInput
                 name="password"
-                type="password"
                 required
                 maxLength={60}
                 autoComplete="current-password"
@@ -311,10 +311,7 @@ export default function AuctionIndexPage() {
 
       <footer className="footer">
         <div className="container">
-          © 2026 SportsaalBid · Cricket auction ·{' '}
-          <Link to="/auction/owner" style={{ color: 'inherit', opacity: 0.5 }}>
-            Owner
-          </Link>
+          © 2026 SportsaalBid · Cricket auction
         </div>
       </footer>
 

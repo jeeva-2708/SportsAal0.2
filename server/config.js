@@ -28,6 +28,7 @@ export const ADMIN_DEFAULTS = {
 };
 
 export const AUCTION_OWNER_PASSWORD = (process.env.AUCTION_OWNER_PASSWORD || '').trim();
+export const SCORE_ADMIN_PASSWORD = (process.env.SCORE_ADMIN_PASSWORD || '').trim();
 
 export function hasDatabaseCredentials() {
   return Boolean(

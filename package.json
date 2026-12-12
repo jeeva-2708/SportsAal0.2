@@ -14,6 +14,7 @@
     "db:init": "node server/seed.js",
     "admin:reset-password": "node server/resetPassword.js",
     "auction:owner-setup": "node server/auctionOwnerSetup.js",
+    "score:test": "node server/tests/scoreEngine.test.js",
     "dev:all": "concurrently -n API,WEB -c blue,red \"npm run server\" \"npm run dev\""
   },
   "dependencies": {

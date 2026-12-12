@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { authApi } from '../../../lib/api.js';
 import { useConfirm } from '../context/ConfirmContext.jsx';
+import PasswordInput from '../../../components/common/PasswordInput/PasswordInput.jsx';
 
 export default function ChangePasswordModal({ isOpen, onClose, adminEmail = '' }) {
   const confirm = useConfirm();
@@ -91,9 +92,8 @@ export default function ChangePasswordModal({ isOpen, onClose, adminEmail = '' }
             <label htmlFor="modal-prev-pw" className="admin-label">
               Previous Password
             </label>
-            <input
+            <PasswordInput
               id="modal-prev-pw"
-              type="password"
               className="admin-input"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -107,9 +107,8 @@ export default function ChangePasswordModal({ isOpen, onClose, adminEmail = '' }
             <label htmlFor="modal-new-pw" className="admin-label">
               New Password (Min 8 Characters)
             </label>
-            <input
+            <PasswordInput
               id="modal-new-pw"
-              type="password"
               className="admin-input"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -123,9 +122,8 @@ export default function ChangePasswordModal({ isOpen, onClose, adminEmail = '' }
             <label htmlFor="modal-confirm-pw" className="admin-label">
               Confirm New Password
             </label>
-            <input
+            <PasswordInput
               id="modal-confirm-pw"
-              type="password"
               className="admin-input"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
