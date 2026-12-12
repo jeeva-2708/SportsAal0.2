@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { addLeagueClient, removeLeagueClient } from '../services/auctionRealtime.js';
+import { addLeagueClient, removeLeagueClient, replayLeagueEvents } from '../services/auctionRealtime.js';
 import {
   customerLogin,
   deletePlayer,
   deleteTeam,
   getAccessInfo,
+  getAccessInfoById,
   getLeagueSnapshot,
   getLinks,
   getPrivatePlayers,
@@ -66,7 +67,8 @@ router.get('/leagues/:id/access', async (req, res) => {
 // Full league snapshot (league, teams, players, live, access)
 router.get('/leagues/:id', async (req, res) => {
   try {
-    const snapshot = await getLeagueSnapshot(req.params.id);
+    const includeMedia = req.query.includeMedia !== '0';
+    const snapshot = await getLeagueSnapshot(req.params.id, { includeMedia });
     if (snapshot.closed) {
       return res.status(403).json(snapshot);
     }
@@ -85,7 +87,7 @@ router.get('/leagues/:id/events', async (req, res) => {
     if (!leagueId) {
       return res.status(404).json({ error: 'League not found.' });
     }
-    const access = await getAccessInfo(leagueId);
+    const access = await getAccessInfoById(leagueId);
     if (!access.open) {
       return res.status(403).json({ closed: true, access });
     }
@@ -93,28 +95,47 @@ router.get('/leagues/:id/events', async (req, res) => {
     return handleError(res, err);
   }
 
+  req.socket?.setNoDelay?.(true);
+  req.setTimeout?.(0);
+  res.setTimeout?.(0);
+
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
 
-  res.write(`event: ready\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+  res.write('retry: 1500\n\n');
+
+  const lastEventId = req.headers['last-event-id'] || req.query.lastEventId;
+  const replay = replayLeagueEvents(leagueId, lastEventId, res);
+
+  res.write(`event: ready\ndata: ${JSON.stringify({ ok: true, seq: replay.seq, replayed: replay.replayed })}\n\n`);
   addLeagueClient(leagueId, res);
 
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearInterval(heartbeat);
+    removeLeagueClient(leagueId, res);
+  };
+
   const heartbeat = setInterval(() => {
+    if (res.writableEnded || res.destroyed) {
+      cleanup();
+      return;
+    }
     try {
       res.write(`: ping\n\n`);
     } catch {
-      clearInterval(heartbeat);
-      removeLeagueClient(leagueId, res);
+      cleanup();
     }
-  }, 25000);
+  }, 15000);
 
-  req.on('close', () => {
-    clearInterval(heartbeat);
-    removeLeagueClient(leagueId, res);
-  });
+  req.on('close', cleanup);
+  res.on('close', cleanup);
+  res.on('error', cleanup);
 });
 
 // Auctioneer links (admin key only)
@@ -221,7 +242,8 @@ router.post('/leagues/:id/bid', async (req, res) => {
       req.body?.k,
       req.body?.bid,
       req.body?.log,
-      Boolean(req.body?.restart)
+      Boolean(req.body?.restart),
+      req.body?.expectedUpdatedAt || null
     );
     return res.json(live);
   } catch (err) {

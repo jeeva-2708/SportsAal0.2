@@ -110,6 +110,13 @@ export default function AuctionAdminPage() {
   // Ordered action queue matching admin.js send/pump
   const queueRef = useRef([]);
   const busyRef = useRef(false);
+  const lastServerUpdatedAtRef = useRef(null);
+
+  useEffect(() => {
+    if (!busyRef.current && live?.updated_at) {
+      lastServerUpdatedAtRef.current = live.updated_at;
+    }
+  }, [live?.updated_at]);
 
   const send = useCallback(
     (fn) =>
@@ -123,6 +130,9 @@ export default function AuctionAdminPage() {
             const job = queueRef.current.shift();
             try {
               const data = await job.fn();
+              if (data?.updated_at) {
+                lastServerUpdatedAtRef.current = data.updated_at;
+              }
               if (data && data.league_id && !queueRef.current.length) {
                 setLive(data);
               }
@@ -131,7 +141,10 @@ export default function AuctionAdminPage() {
               job.reject(err);
               queueRef.current.length = 0;
               try {
-                await loadLeague();
+                const snap = await loadLeague();
+                if (snap?.live?.updated_at) {
+                  lastServerUpdatedAtRef.current = snap.live.updated_at;
+                }
               } catch {
                 // ignore
               }
@@ -281,9 +294,9 @@ export default function AuctionAdminPage() {
     setLive((l) => (l ? { ...l, bid: nb, log: nextLog, phase: 'bidding' } : l));
     beep(990);
     setBumpKey((k) => k + 1);
-    send(() => auctionApi.setBid(leagueId, accessKey, nb, nextLog, false)).catch((e) =>
-      showToast(e.message, 'warn')
-    );
+    send(() =>
+      auctionApi.setBid(leagueId, accessKey, nb, nextLog, false, lastServerUpdatedAtRef.current)
+    ).catch((e) => showToast(e.message, 'warn'));
   }, [live, league, leagueId, accessKey, beep, send, setLive, showToast]);
 
   const lower = useCallback(() => {
@@ -293,9 +306,9 @@ export default function AuctionAdminPage() {
     const nb = nextLog[0] ?? p?.base ?? 0;
     setLive((l) => (l ? { ...l, bid: nb, log: nextLog, phase: 'bidding' } : l));
     beep(600);
-    send(() => auctionApi.setBid(leagueId, accessKey, nb, nextLog, false)).catch((e) =>
-      showToast(e.message, 'warn')
-    );
+    send(() =>
+      auctionApi.setBid(leagueId, accessKey, nb, nextLog, false, lastServerUpdatedAtRef.current)
+    ).catch((e) => showToast(e.message, 'warn'));
   }, [live, players, leagueId, accessKey, beep, send, setLive, showToast]);
 
   const askConfirm = useCallback(

@@ -194,3 +194,16 @@ CREATE TABLE IF NOT EXISTS auc_accounts (
   CONSTRAINT fk_auc_acc_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS auc_bid_history (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  league_id CHAR(36) NOT NULL,
+  player_id CHAR(36) NOT NULL,
+  action ENUM('bid','lower','sold','unsold','undo') NOT NULL DEFAULT 'bid',
+  amount INT NOT NULL DEFAULT 0,
+  team_id CHAR(36) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_auc_bid_hist_league_player (league_id, player_id, id),
+  CONSTRAINT fk_auc_bh_league FOREIGN KEY (league_id) REFERENCES auc_leagues(id) ON DELETE CASCADE,
+  CONSTRAINT fk_auc_bh_player FOREIGN KEY (player_id) REFERENCES auc_players(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

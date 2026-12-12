@@ -38,8 +38,10 @@ export const auctionApi = {
   getAccess: (leagueId) =>
     apiFetch(`/api/auction/leagues/${encodeURIComponent(leagueId)}/access`),
 
-  getLeague: (leagueId) =>
-    apiFetch(`/api/auction/leagues/${encodeURIComponent(leagueId)}`),
+  getLeague: (leagueId, { includeMedia = true } = {}) =>
+    apiFetch(
+      `/api/auction/leagues/${encodeURIComponent(leagueId)}${includeMedia ? '' : '?includeMedia=0'}`
+    ),
 
   getLinks: (leagueId, key) =>
     apiFetch(`/api/auction/leagues/${encodeURIComponent(leagueId)}/links?k=${encodeURIComponent(key)}`),
@@ -89,10 +91,10 @@ export const auctionApi = {
       body: JSON.stringify({ k: key, playerId }),
     }),
 
-  setBid: (leagueId, key, bid, log, restart = false) =>
+  setBid: (leagueId, key, bid, log, restart = false, expectedUpdatedAt = null) =>
     apiFetch(`/api/auction/leagues/${encodeURIComponent(leagueId)}/bid`, {
       method: 'POST',
-      body: JSON.stringify({ k: key, bid, log, restart }),
+      body: JSON.stringify({ k: key, bid, log, restart, expectedUpdatedAt }),
     }),
 
   setTimer: (leagueId, key, paused, phase) =>

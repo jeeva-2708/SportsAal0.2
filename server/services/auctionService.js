@@ -110,7 +110,7 @@ function formatTeam(row) {
     short: row.short,
     color: row.color,
     key: row.shortcut_key ?? null,
-    logo: row.logo ?? null,
+    logo: Object.prototype.hasOwnProperty.call(row, 'logo') ? row.logo ?? null : undefined,
     created_at: toIso(row.created_at),
   };
 }
@@ -126,7 +126,7 @@ function formatPlayer(row) {
     bat: row.bat ?? null,
     bowl: row.bowl ?? null,
     base: Number(row.base || 0),
-    photo: row.photo ?? null,
+    photo: Object.prototype.hasOwnProperty.call(row, 'photo') ? row.photo ?? null : undefined,
     stats: parseJson(row.stats, {}),
     history: parseJson(row.history, []),
     status: row.status,
@@ -193,16 +193,22 @@ async function getServerNow(conn = null) {
   return raw instanceof Date ? raw : new Date(raw || Date.now());
 }
 
-export async function getAccessInfo(leagueRef, conn = null) {
-  const leagueId = await resolveLeagueId(leagueRef, conn);
+export async function getAccessInfoById(leagueId, conn = null) {
   if (!leagueId) {
     return { customer: false, blocked: false, started_at: null, first_ended_at: null, ends_at: null, open: true, now: new Date().toISOString() };
   }
-  const res = conn
-    ? await txQuery(conn, 'SELECT * FROM auc_accounts WHERE league_id = ?', [leagueId])
-    : await query('SELECT * FROM auc_accounts WHERE league_id = ?', [leagueId]);
-  const now = await getServerNow(conn);
-  return computeAccessInfo(res.rows[0] || null, now);
+  const [accRes, now] = await Promise.all([
+    conn
+      ? txQuery(conn, 'SELECT * FROM auc_accounts WHERE league_id = ?', [leagueId])
+      : query('SELECT * FROM auc_accounts WHERE league_id = ?', [leagueId]),
+    getServerNow(conn),
+  ]);
+  return computeAccessInfo(accRes.rows[0] || null, now);
+}
+
+export async function getAccessInfo(leagueRef, conn = null) {
+  const leagueId = await resolveLeagueId(leagueRef, conn);
+  return getAccessInfoById(leagueId, conn);
 }
 
 export async function isLeagueOpen(leagueRef, conn = null) {
@@ -251,20 +257,27 @@ function timerSeconds(leagueRow) {
   return Math.max(5, Math.min(300, Math.round(t)));
 }
 
-export async function getLeagueSnapshot(leagueRef) {
+export async function getLeagueSnapshot(leagueRef, { includeMedia = true } = {}) {
   const leagueId = await resolveLeagueId(leagueRef);
   if (!leagueId) {
     throw httpError(404, 'League not found. Check that you have the full link.');
   }
-  const access = await getAccessInfo(leagueId);
+  const access = await getAccessInfoById(leagueId);
   if (!access.open) {
     return { closed: true, access };
   }
 
+  const teamCols = includeMedia
+    ? '*'
+    : 'id, league_id, name, short, color, shortcut_key, created_at';
+  const playerCols = includeMedia
+    ? '*'
+    : 'id, league_id, no, name, role, bat, bowl, base, stats, history, status, price, team_id, created_at';
+
   const [lRes, tRes, pRes, lvRes] = await Promise.all([
     query('SELECT * FROM auc_leagues WHERE id = ?', [leagueId]),
-    query('SELECT * FROM auc_teams WHERE league_id = ? ORDER BY created_at ASC', [leagueId]),
-    query('SELECT * FROM auc_players WHERE league_id = ? ORDER BY no ASC', [leagueId]),
+    query(`SELECT ${teamCols} FROM auc_teams WHERE league_id = ? ORDER BY created_at ASC`, [leagueId]),
+    query(`SELECT ${playerCols} FROM auc_players WHERE league_id = ? ORDER BY no ASC`, [leagueId]),
     query('SELECT * FROM auc_live WHERE league_id = ?', [leagueId]),
   ]);
 
@@ -520,7 +533,8 @@ export async function startAuction(leagueRef, key) {
     'UPDATE auc_accounts SET started_at = COALESCE(started_at, NOW(3)) WHERE league_id = ?',
     [leagueId]
   );
-  return getAccessInfo(leagueId);
+  broadcastLeagueEvent(leagueId, 'access', {});
+  return getAccessInfoById(leagueId);
 }
 
 async function computeTeamMaxTx(conn, leagueId, teamId, excludePlayerId) {
@@ -618,7 +632,7 @@ export async function loadPlayerOnBlock(leagueRef, key, playerId) {
   }
 }
 
-export async function setBid(leagueRef, key, bid, log, restart) {
+export async function setBid(leagueRef, key, bid, log, restart, expectedUpdatedAt = null) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -630,10 +644,15 @@ export async function setBid(leagueRef, key, bid, log, restart) {
       throw httpError(400, 'No player is being auctioned.');
     }
 
+    if (expectedUpdatedAt && lv.updated_at && toIso(lv.updated_at) !== toIso(expectedUpdatedAt)) {
+      throw httpError(409, 'Bid updated from another session. Syncing latest state.');
+    }
+
     const pRes = await txQuery(conn, 'SELECT base FROM auc_players WHERE id = ?', [lv.player_id]);
     const base = Number(pRes.rows[0]?.base || 0);
     const nextBid = Math.max(base, Math.round(Number(bid) || 0));
-    const nextLog = Array.isArray(log) ? log : [];
+    const nextLog = Array.isArray(log) ? log.slice(0, 200) : [];
+    const bidAction = nextBid < Number(lv.bid || 0) ? 'lower' : 'bid';
 
     if (restart) {
       const lRes = await txQuery(conn, 'SELECT settings FROM auc_leagues WHERE id = ?', [leagueId]);
@@ -656,6 +675,12 @@ export async function setBid(leagueRef, key, bid, log, restart) {
         [nextBid, JSON.stringify(nextLog), leagueId]
       );
     }
+
+    await txQuery(
+      conn,
+      `INSERT INTO auc_bid_history (league_id, player_id, action, amount) VALUES (?, ?, ?, ?)`,
+      [leagueId, lv.player_id, bidAction, nextBid]
+    );
 
     const updated = await txQuery(conn, 'SELECT * FROM auc_live WHERE league_id = ?', [leagueId]);
     await conn.commit();
@@ -777,6 +802,11 @@ export async function sellPlayer(leagueRef, key, teamId) {
        WHERE league_id = ?`,
       [JSON.stringify(resultObj), leagueId]
     );
+    await txQuery(
+      conn,
+      `INSERT INTO auc_bid_history (league_id, player_id, action, amount, team_id) VALUES (?, ?, 'sold', ?, ?)`,
+      [leagueId, lv.player_id, lv.bid, t.id]
+    );
 
     const [updatedLive, updatedPlayer] = await Promise.all([
       txQuery(conn, 'SELECT * FROM auc_live WHERE league_id = ?', [leagueId]),
@@ -829,6 +859,11 @@ export async function markUnsold(leagueRef, key) {
        WHERE league_id = ?`,
       [JSON.stringify(resultObj), leagueId]
     );
+    await txQuery(
+      conn,
+      `INSERT INTO auc_bid_history (league_id, player_id, action, amount) VALUES (?, ?, 'unsold', 0)`,
+      [leagueId, lv.player_id]
+    );
 
     const [updatedLive, updatedPlayer] = await Promise.all([
       txQuery(conn, 'SELECT * FROM auc_live WHERE league_id = ?', [leagueId]),
@@ -876,6 +911,11 @@ export async function undoResult(leagueRef, key) {
        WHERE league_id = ?`,
       [timerSec * 1000, leagueId]
     );
+    await txQuery(
+      conn,
+      `INSERT INTO auc_bid_history (league_id, player_id, action, amount) VALUES (?, ?, 'undo', ?)`,
+      [leagueId, lv.player_id, lv.bid]
+    );
 
     const [updatedLive, updatedPlayer] = await Promise.all([
       txQuery(conn, 'SELECT * FROM auc_live WHERE league_id = ?', [leagueId]),
@@ -915,6 +955,7 @@ export async function resetAuction(leagueRef, key) {
        WHERE league_id = ?`,
       [JSON.stringify([]), leagueId]
     );
+    await txQuery(conn, 'DELETE FROM auc_bid_history WHERE league_id = ?', [leagueId]);
     await conn.commit();
 
     broadcastLeagueEvent(leagueId, 'all', {});
