@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { cricheroesFetch } from '../services/cricheroesFetch.js';
 
 const router = Router();
 
@@ -94,14 +95,9 @@ function mapBowl(b = '') {
   return '';
 }
 
-async function fetchWithTimeout(url, opts = {}, ms = 9000) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), ms);
-  try {
-    return await fetch(url, { ...opts, signal: ctl.signal });
-  } finally {
-    clearTimeout(t);
-  }
+function fetchWithTimeout(url, opts = {}, ms = 9000) {
+  const accept = opts.headers && opts.headers.Accept;
+  return cricheroesFetch(url, ms, { accept: accept || 'image/avif,image/webp,image/*,*/*;q=0.8' });
 }
 
 // Photo only: ?photo=<CricHeroes profile photo URL>. Used by the bookmark flow, where the browser

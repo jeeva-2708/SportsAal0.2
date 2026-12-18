@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { ADMIN_DEFAULTS, IS_PROD, SCORE_ADMIN_PASSWORD } from '../config.js';
 import { query } from '../db.js';
+import { cricheroesFetch } from './cricheroesFetch.js';
 import E from '../../src/pages/Score/utils/scoreEngine.js';
 import {
   decryptPassword,
@@ -58,7 +59,6 @@ const loginTries = new Map();
 
 const HOSTS = new Set(['cricheroes.com', 'www.cricheroes.com', 'cricheroes.in', 'www.cricheroes.in']);
 const SHORT_HOSTS = new Set(['chshare.link', 'www.chshare.link']);
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
 const CACHE_MS = 2500;
 const matchCache = new Map();
 const playerProfiles = new Map();
@@ -928,18 +928,8 @@ export async function listOwnMatches() {
 // CricHeroes Match Reader
 // ============================================================================
 
-async function fetchHtml(url, ms = 9000) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), ms);
-  try {
-    return await fetch(url, {
-      headers: { 'User-Agent': UA, Accept: 'text/html' },
-      signal: ctl.signal,
-      redirect: 'follow',
-    });
-  } finally {
-    clearTimeout(t);
-  }
+function fetchHtml(url, ms = 9000) {
+  return cricheroesFetch(url, ms, { accept: 'text/html' });
 }
 
 function pageData(html) {
