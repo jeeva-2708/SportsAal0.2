@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { ADMIN_DEFAULTS, IS_PROD, SCORE_ADMIN_PASSWORD } from '../config.js';
 import { query } from '../db.js';
 import { cricheroesFetch } from './cricheroesFetch.js';
+import { ensureEventMatch, findEventMatch, setMatchTour, syncEventMatch, youtubeId } from './scoreEvents.js';
 import E from '../../src/pages/Score/utils/scoreEngine.js';
 import {
   decryptPassword,
@@ -131,7 +132,31 @@ export function formatAccountView(acc) {
   };
 }
 
+// Columns added after score_streams was first created (viewer page). CREATE TABLE IF NOT EXISTS does not add them.
+async function migrateScoreStreams() {
+  const add = [
+    ['viewer_id', 'ADD COLUMN viewer_id VARCHAR(16) NULL UNIQUE'],
+    ['yt', "ADD COLUMN yt VARCHAR(16) NOT NULL DEFAULT ''"],
+    ['delay_secs', 'ADD COLUMN delay_secs INT NOT NULL DEFAULT 0'],
+  ];
+  for (const [col, sql] of add) {
+    const has = await query(`SHOW COLUMNS FROM score_streams LIKE '${col}'`);
+    if (has.rowCount === 0) await query(`ALTER TABLE score_streams ${sql}`);
+  }
+}
+
+// The public id in a stream's viewer link (/score/watch?v=...). Not the OBS key, so sharing it never gives the overlay away.
+const VIEWER_RE = /^w[a-f0-9]{11}$/;
+async function newViewerId() {
+  for (;;) {
+    const v = 'w' + crypto.randomBytes(8).toString('hex').slice(0, 11);
+    const hit = await query('SELECT k FROM score_streams WHERE viewer_id = ?', [v]);
+    if (hit.rowCount === 0) return v;
+  }
+}
+
 export async function ensureScoreSeed() {
+  await migrateScoreStreams();
   const adminRes = await query('SELECT id FROM score_accounts WHERE id = ?', ['admin']);
   if (adminRes.rowCount === 0) {
     const initialPass =
@@ -181,6 +206,12 @@ export async function ensureScoreSeed() {
         Date.now(),
       ]
     );
+  }
+
+  // Streams made before the viewer page existed get their viewer id now.
+  const noViewer = await query('SELECT k FROM score_streams WHERE viewer_id IS NULL');
+  for (const r of noViewer.rows) {
+    await query('UPDATE score_streams SET viewer_id = ? WHERE k = ?', [await newViewerId(), r.k]);
   }
 }
 
@@ -484,6 +515,9 @@ function formatStreamRow(row) {
     fx,
     rev: Number(row.rev || 0),
     soon: Boolean(row.soon),
+    v: row.viewer_id || '',
+    yt: row.yt || '',
+    delay: Number(row.delay_secs || 0),
   };
 }
 
@@ -499,6 +533,23 @@ export function formatStreamView(s) {
 export async function getScoreStream(k) {
   const res = await query('SELECT * FROM score_streams WHERE k = ?', [String(k || '')]);
   return formatStreamRow(res.rows[0]);
+}
+
+// The stream key behind a viewer id, or null.
+export async function streamKeyByViewer(v) {
+  if (!VIEWER_RE.test(String(v || ''))) return null;
+  const res = await query('SELECT k FROM score_streams WHERE viewer_id = ?', [String(v)]);
+  return res.rows[0]?.k || null;
+}
+
+// The stream of this login that is showing this match right now, or null.
+export async function streamKeyShowing(ownerId, src) {
+  if (!src) return null;
+  const res = await query('SELECT k FROM score_streams WHERE owner_id = ? AND match_ref = ? ORDER BY is_first DESC, k ASC LIMIT 1', [
+    ownerId,
+    src,
+  ]);
+  return res.rows[0]?.k || null;
 }
 
 export async function listScoreStreams(ownerId) {
@@ -547,8 +598,8 @@ export async function createScoreStream(name, fromK, ownerId = 'admin') {
 
   await query(
     `INSERT INTO score_streams
-      (k, owner_id, name, is_first, match_ref, theme, layout, secs, auto_fx, title, teams_json, logo_brand, under_json, panel, panel_seq, fx_json, rev, soon, updated_at)
-     VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, '', ?, ?, ?, '', 0, ?, 0, 0, ?)`,
+      (k, owner_id, name, is_first, match_ref, theme, layout, secs, auto_fx, title, teams_json, logo_brand, under_json, panel, panel_seq, fx_json, rev, soon, viewer_id, updated_at)
+     VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, '', ?, ?, ?, '', 0, ?, 0, 0, ?, ?)`,
     [
       k,
       ownerId,
@@ -562,6 +613,7 @@ export async function createScoreStream(name, fromK, ownerId = 'admin') {
       logoBrand,
       JSON.stringify(under),
       JSON.stringify(fx),
+      await newViewerId(),
       Date.now(),
     ]
   );
@@ -592,6 +644,9 @@ export async function updateScoreControl(k, s, isAdmin, b) {
     return { error: 'That match is not available on this login.', status: 403 };
   }
   if (typeof b.m === 'string' && /^(\d{4,12}|own:[a-z0-9]{4,24})$/i.test(b.m) && b.m !== s.m) {
+    // The match that was showing keeps the video it was shown with; the new one brings its own video if it has one.
+    const was = s.m ? await findEventMatch(s.owner, s.m) : null;
+    if (was && !was.yt && s.yt) await syncEventMatch(was, { yt: s.yt });
     s.m = b.m;
     s.title = '';
     s.teams = [{ name: '', short: '' }, { name: '', short: '' }];
@@ -599,7 +654,29 @@ export async function updateScoreControl(k, s, isAdmin, b) {
     s.logos.b = '';
     s.panel = '';
     s.soon = false;
+    const now = await ensureEventMatch(s.owner, s.m);
+    if (now) {
+      s.title = now.title;
+      s.teams = now.teams.map((t) => ({ ...t }));
+      if (now.yt) s.yt = now.yt;
+    }
   }
+  const rec = s.m ? await ensureEventMatch(s.owner, s.m) : null;
+  if (typeof b.tid === 'string' && rec) await setMatchTour(rec, b.tid);
+  if (typeof b.yt === 'string') {
+    // The viewer page's YouTube live: a watch, live, share or embed link of ONE video (a channel link cannot be embedded).
+    const raw = cleanText(b.yt, 300);
+    const id = raw && youtubeId(raw);
+    if (raw && !id) {
+      return {
+        error: 'That is not a YouTube video link. Open the live video on YouTube, tap Share and paste that link.',
+        status: 400,
+      };
+    }
+    s.yt = id || '';
+    if (rec) await syncEventMatch(rec, { yt: s.yt });
+  }
+  if (b.delay != null && Number.isFinite(+b.delay)) s.delay = Math.min(90, Math.max(0, Math.round(+b.delay)));
   if (typeof b.layout === 'string' && /^(classic|y2008|y2010|y2013|y2015|y2017|y2019|y2022|y2024|y2025)$/.test(b.layout)) {
     s.layout = b.layout;
   }
@@ -665,13 +742,16 @@ export async function updateScoreControl(k, s, isAdmin, b) {
   if (typeof b.fx === 'string' && FX.has(b.fx)) {
     s.fx = { type: b.fx, seq: (s.fx.seq || 0) + 1 };
   }
+  if (rec && (typeof b.title === 'string' || Array.isArray(b.teams))) {
+    await syncEventMatch(rec, { title: s.title, teams: s.teams });
+  }
 
   s.rev += 1;
   await query(
     `UPDATE score_streams
      SET match_ref = ?, theme = ?, layout = ?, secs = ?, auto_fx = ?, title = ?,
          teams_json = ?, logo_a = ?, logo_b = ?, logo_brand = ?, under_json = ?,
-         panel = ?, panel_seq = ?, fx_json = ?, rev = ?, soon = ?, updated_at = ?
+         panel = ?, panel_seq = ?, fx_json = ?, rev = ?, soon = ?, yt = ?, delay_secs = ?, updated_at = ?
      WHERE k = ?`,
     [
       s.m,
@@ -690,12 +770,19 @@ export async function updateScoreControl(k, s, isAdmin, b) {
       JSON.stringify(s.fx),
       s.rev,
       s.soon ? 1 : 0,
+      s.yt || '',
+      s.delay || 0,
       Date.now(),
       k,
     ]
   );
 
   return { control: formatStreamView(s) };
+}
+
+// A stream showing a match follows when that match's video is changed on the Matches & tournaments page.
+export async function setStreamVideo(k, yt) {
+  await query('UPDATE score_streams SET yt = ?, rev = rev + 1, updated_at = ? WHERE k = ?', [yt || '', Date.now(), k]);
 }
 
 export async function clearSoonFlag(k) {

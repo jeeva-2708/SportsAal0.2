@@ -72,7 +72,7 @@ app.use(
 );
 
 // Noindex header for admin, auction owner, and score control routes
-app.use(['/admin-login', '/admin-portal', '/auction/owner', '/score/login', '/score/admin-login', '/score/admin', '/score/scorer'], (_req, res, next) => {
+app.use(['/admin-login', '/admin-portal', '/auction/owner', '/score/login', '/score/admin-login', '/score/admin', '/score/scorer', '/score/manage', '/score/watch'], (_req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });

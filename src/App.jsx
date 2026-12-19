@@ -33,6 +33,9 @@ const ScoreAdminPage = lazy(() => import('./pages/Score/ScoreAdminPage.jsx'));
 const ScoreScorerPage = lazy(() => import('./pages/Score/ScoreScorerPage.jsx'));
 const ScoreOverlayPage = lazy(() => import('./pages/Score/ScoreOverlayPage.jsx'));
 const ScoreFxPreviewPage = lazy(() => import('./pages/Score/ScoreFxPreviewPage.jsx'));
+const ScoreManagePage = lazy(() => import('./pages/Score/ScoreManagePage.jsx'));
+const ScoreWatchPage = lazy(() => import('./pages/Score/ScoreWatchPage.jsx'));
+const ScoreFindPage = lazy(() => import('./pages/Score/ScoreFindPage.jsx'));
 
 function AppRoutes() {
   const location = useLocation();
@@ -115,6 +118,9 @@ function AppRoutes() {
           <Route path="/score/overlay" element={<ScoreOverlayPage />} />
           <Route path="/score/overlay/:streamKey" element={<ScoreOverlayPage />} />
           <Route path="/score/fx-preview" element={<ScoreFxPreviewPage />} />
+          <Route path="/score/manage" element={<ScoreManagePage />} />
+          <Route path="/score/watch" element={<ScoreWatchPage />} />
+          <Route path="/score/find" element={<ScoreFindPage />} />
           <Route path="/score/*" element={<Navigate to="/score" replace />} />
         </Routes>
       </Suspense>

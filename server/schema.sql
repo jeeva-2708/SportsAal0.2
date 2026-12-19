@@ -258,9 +258,41 @@ CREATE TABLE IF NOT EXISTS score_streams (
   fx_json JSON NOT NULL,
   rev INT NOT NULL DEFAULT 0,
   soon TINYINT(1) NOT NULL DEFAULT 0,
+  viewer_id VARCHAR(16) NULL UNIQUE,
+  yt VARCHAR(16) NOT NULL DEFAULT '',
+  delay_secs INT NOT NULL DEFAULT 0,
   updated_at BIGINT NOT NULL DEFAULT 0,
   INDEX idx_score_streams_owner (owner_id),
   CONSTRAINT fk_score_stream_owner FOREIGN KEY (owner_id) REFERENCES score_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tournaments (T + 5 digits) a Score login makes. Public: anyone with the id can open its page.
+CREATE TABLE IF NOT EXISTS score_tournaments (
+  id VARCHAR(8) PRIMARY KEY,
+  owner_id VARCHAR(32) NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  place VARCHAR(80) NOT NULL DEFAULT '',
+  created_at BIGINT NOT NULL,
+  INDEX idx_score_tours_owner (owner_id),
+  CONSTRAINT fk_score_tour_owner FOREIGN KEY (owner_id) REFERENCES score_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Every match a Score login loads gets a public match id (M + 6 digits). src is the CricHeroes match
+-- number or own:<id>. last_json keeps the last score read, for the tournament and search lists.
+CREATE TABLE IF NOT EXISTS score_event_matches (
+  id VARCHAR(8) PRIMARY KEY,
+  owner_id VARCHAR(32) NOT NULL,
+  src VARCHAR(40) NOT NULL,
+  tid VARCHAR(8) NULL,
+  yt VARCHAR(16) NOT NULL DEFAULT '',
+  title VARCHAR(80) NOT NULL DEFAULT '',
+  teams_json JSON NOT NULL,
+  last_json JSON NULL,
+  created_at BIGINT NOT NULL,
+  UNIQUE KEY uq_score_event_owner_src (owner_id, src),
+  INDEX idx_score_event_tid (tid),
+  CONSTRAINT fk_score_event_owner FOREIGN KEY (owner_id) REFERENCES score_accounts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_score_event_tour FOREIGN KEY (tid) REFERENCES score_tournaments(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS score_own_matches (

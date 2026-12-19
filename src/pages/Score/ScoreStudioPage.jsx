@@ -65,6 +65,9 @@ export default function ScoreStudioPage() {
   const [statusText, setStatusText] = useState('In CricHeroes, open the match, tap Share and paste the link here.');
   const [statusCls, setStatusCls] = useState('');
   const [toastMsg, setToastMsg] = useState('');
+  // Viewer page: this stream's YouTube live link and how long viewers' score is held back
+  const [eYt, setEYt] = useState('');
+  const [eDelay, setEDelay] = useState(0);
   const [previewScale, setPreviewScale] = useState(0.5);
   const [previewMode, setPreviewMode] = useState('docked'); // 'docked' | 'floating' | 'window'
   const [floatPos, setFloatPos] = useState(() => ({
@@ -125,6 +128,8 @@ export default function ScoreStudioPage() {
     setEUnderUrl((nextCtl.under && nextCtl.under.url) || '');
     setEUnderTop((nextCtl.under && nextCtl.under.top) || 0);
     setEUnderBottom((nextCtl.under && nextCtl.under.bottom) || 0);
+    setEYt(nextCtl.yt ? `https://youtu.be/${nextCtl.yt}` : '');
+    setEDelay(nextCtl.delay || 0);
     if (nextMatch) setMatch(nextMatch);
   }, []);
 
@@ -429,6 +434,41 @@ export default function ScoreStudioPage() {
     });
   }
 
+  async function copyText(text, done) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const a = document.createElement('textarea');
+      a.value = text;
+      document.body.appendChild(a);
+      a.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      a.remove();
+    }
+    showToast(ok ? done : "Couldn't copy. Select the link and copy it by hand.");
+  }
+
+  async function handleVideoSave(e) {
+    e.preventDefault();
+    if (!ctl) return;
+    const c = await sendControl({ yt: eYt.trim(), delay: +eDelay || 0 });
+    if (c) {
+      syncFormFromCtl(c, null);
+      showToast(c.yt ? 'Saved. Viewers now see this video with the scorecard.' : 'Saved. Viewers see the scorecard only.');
+    }
+  }
+
+  async function handleTourPick(tid) {
+    const c = await sendControl({ tid });
+    if (c) showToast(c.tid ? 'This match is now in that tournament.' : 'This match is in no tournament now.');
+  }
+
   async function handleCopyLink(text) {
     let ok = false;
     try {
@@ -525,6 +565,12 @@ export default function ScoreStudioPage() {
   }
 
   const activeStreamMeta = streams.find((s) => s.k === k);
+  // The link viewers open: it carries the stream's viewer id, never its OBS key.
+  const viewUrl = ctl && ctl.v ? `${window.location.origin}/score/watch?v=${ctl.v}` : '';
+  const midUrl = ctl && ctl.mid ? `${window.location.origin}/score/watch?m=${ctl.mid}` : '';
+  const waView = viewUrl
+    ? 'https://wa.me/?text=' + encodeURIComponent(`Live score and video: ${viewUrl}${ctl.mid ? `  (Match ID ${ctl.mid})` : ''}`)
+    : '';
   const obsUrl = `${window.location.origin}/score/overlay${k && k !== 'main' ? `?k=${k}` : ''}`;
   const previewSrc = k ? `/score/overlay?demo=1&k=${encodeURIComponent(k)}` : '';
   const matchTeams = (match && match.teams) || [{}, {}];
@@ -540,6 +586,9 @@ export default function ScoreStudioPage() {
                   <b>{me.name}</b>
                   {me.daysLeft == null ? '' : ` · ${me.daysLeft} day${me.daysLeft === 1 ? '' : 's'} left`}
                 </span>
+                <Link className="btn btn-ghost btn-sm" to="/score/manage">
+                  Matches &amp; tournaments
+                </Link>
                 {me.admin && (
                   <Link className="btn btn-ghost btn-sm" to="/score/admin">
                     Customers
@@ -662,7 +711,93 @@ export default function ScoreStudioPage() {
         <section className="sec">
           <div className="sc-studio-grid">
             <div className="sc-studio-controls-col">
-              <h2 className="sec-h">Step 3 · Show in OBS</h2>
+              <h2 className="sec-h">Viewer link · for players and fans</h2>
+              <p className="st-note">
+                Share this link in WhatsApp. Anyone who opens it sees the live scorecard on their phone, with your YouTube
+                live playing above it, and can add it to their home screen like an app. They can only watch: this is not
+                your OBS link and gives no access to your scorecard themes or this page.
+              </p>
+              <form className="st-edit st-viewer" autoComplete="off" onSubmit={handleVideoSave}>
+                <label className="st-f" style={{ flex: '3 1 320px' }}>
+                  <span>YouTube live link for this stream (leave empty for scorecard only)</span>
+                  <input
+                    inputMode="url"
+                    maxLength={300}
+                    placeholder="https://youtube.com/live/…"
+                    value={eYt}
+                    onChange={(e) => setEYt(e.target.value)}
+                  />
+                </label>
+                <label className="st-f st-short">
+                  <span>Hold score (sec)</span>
+                  <input type="number" min={0} max={90} value={eDelay} onChange={(e) => setEDelay(e.target.value)} />
+                </label>
+                <div className="st-wide">
+                  <button className="btn btn-red" disabled={!ctl}>
+                    Save video link
+                  </button>
+                </div>
+              </form>
+              <p className="st-note st-gap-s">
+                "Hold score" delays the scorecard for viewers by that many seconds, so a wicket does not show before it
+                happens in the YouTube picture. Around 15 to 25 suits most streams; 0 means no delay.
+              </p>
+              <div className="st-link st-one">
+                <input readOnly aria-label="Viewer link" value={viewUrl} />
+                <button
+                  type="button"
+                  className="btn btn-red"
+                  disabled={!viewUrl}
+                  onClick={() => copyText(viewUrl, 'Viewer link copied. Share it with players and fans.')}
+                >
+                  Copy viewer link
+                </button>
+                <a className="btn btn-line" href={waView || undefined} target="_blank" rel="noopener noreferrer">
+                  WhatsApp
+                </a>
+                <a className="btn btn-line" href={viewUrl || undefined} target="_blank" rel="noopener noreferrer">
+                  Open
+                </a>
+              </div>
+              {ctl && ctl.mid && (
+                <div className="st-mid">
+                  <span>Match ID</span>
+                  <b className="mg-code">{ctl.mid}</b>
+                  <button
+                    type="button"
+                    className="btn btn-line btn-sm"
+                    onClick={() => copyText(midUrl, `Link of match ${ctl.mid} copied.`)}
+                  >
+                    Copy match link
+                  </button>
+                  <span className="st-grow" />
+                  <span>Tournament</span>
+                  <select
+                    className="mg-select"
+                    aria-label="Tournament of this match"
+                    value={ctl.tid || ''}
+                    onChange={(e) => handleTourPick(e.target.value)}
+                  >
+                    <option value="">No tournament</option>
+                    {(ctl.tours || []).map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Link to="/score/manage">Matches &amp; tournaments</Link>
+                </div>
+              )}
+              <p className="st-note">
+                The viewer link above always shows whatever match this stream is on. The match ID belongs to this one
+                match: viewers can type it on the{' '}
+                <a href="/score/find" target="_blank" rel="noopener noreferrer">
+                  search page
+                </a>
+                , and its link keeps showing this match after the stream moves on.
+              </p>
+
+              <h2 className="sec-h st-gap">Step 3 · Show in OBS</h2>
               <p className="st-note">
                 FOUR, SIX and OUT animations, the over summary and the innings summary play by themselves. Press a button to
                 show something yourself; it shows for the set seconds, then the score bar comes back.

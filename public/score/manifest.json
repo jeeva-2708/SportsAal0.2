@@ -1,0 +1,14 @@
+{
+  "name": "Sportsaal Score",
+  "short_name": "Sportsaal Score",
+  "start_url": "/score/find",
+  "scope": "/score/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#240505",
+  "theme_color": "#3f0a0a",
+  "icons": [
+    { "src": "/score/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/score/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
