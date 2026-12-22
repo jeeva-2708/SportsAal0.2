@@ -103,7 +103,7 @@ export function mountInstall(root, toast) {
       installEvent.prompt();
       installEvent = null;
       btn.hidden = true;
-    } else toast('Tap the Share button of your browser, then “Add to Home Screen”.');
+    } else toast('Tap the Share button of your browser, then \u201cAdd to Home Screen\u201d.');
   };
   addEventListener('beforeinstallprompt', onPrompt);
   addEventListener('appinstalled', onInstalled);

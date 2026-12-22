@@ -155,3 +155,10 @@ a.w-brand { color: inherit; text-decoration: none; }
 .f-tabs button[aria-selected="true"] i { background: var(--red); color: #fff; }
 .f-tname { font: italic 800 1.3rem/1.1 var(--disp); text-transform: uppercase; letter-spacing: .2px; }
 .f-tmeta { margin-top: 3px; font-size: .84rem; color: var(--muted); }
+
+/* who took the wicket, and the Download scorecard button */
+.scw-root td.n small .w-by { display: block; color: var(--ink); }
+.scw-root td.n small .w-by b { font-weight: 700; color: var(--ink); }
+.scw-root .w-dl { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 12px; padding: 11px 14px; border: 1px solid var(--red); border-radius: 12px; background: #fff; color: var(--red); font: 700 .92rem/1 var(--body); cursor: pointer; }
+.scw-root .w-dl:hover, .scw-root .w-dl:focus-visible { background: var(--red); color: #fff; }
+.scw-root .w-dl svg { width: 20px; height: 20px; flex: none; }

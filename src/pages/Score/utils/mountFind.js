@@ -48,7 +48,7 @@ export function mountFind(root, search, navigate) {
   function item(m) {
     const line = m.line || (m.status === 'upcoming' && when(m.startsAt) ? 'Starts ' + when(m.startsAt) : '');
     return `<a class="f-item" href="/score/watch?m=${esc(m.id)}">
-      <div class="f-top"><span>${esc([m.id, !inTour && m.title, m.round].filter(Boolean).join(' · '))}${m.video ? ' · Video' : ''}</span>${PILL[m.status] || PILL.upcoming}</div>
+      <div class="f-top"><span>${esc([m.id, !inTour && m.title, m.round].filter(Boolean).join(' \u00b7 '))}${m.video ? ' \u00b7 Video' : ''}</span>${PILL[m.status] || PILL.upcoming}</div>
       ${m.teams.map((t) => `<div class="f-team">${badge(t)}<b>${esc(t.name)}</b><span class="sc">${esc(t.score)}</span><span class="ov">${t.overs ? esc(t.overs) + ' ov' : ''}</span></div>`).join('')}
       ${line ? `<div class="f-line">${esc(line)}</div>` : ''}</a>`;
   }
@@ -59,11 +59,11 @@ export function mountFind(root, search, navigate) {
     const sig = JSON.stringify(d);
     if (sig === drawn) return;
     drawn = sig;
-    document.title = `${d.name} · Sportsaal Score`;
+    document.title = `${d.name} \u00b7 Sportsaal Score`;
     $('tName').textContent = d.name;
     $('tMeta').innerHTML = [d.place && esc(d.place), d.by && 'By ' + esc(d.by), `Tournament ID <b>${esc(d.id)}</b>`]
       .filter(Boolean)
-      .join(' · ');
+      .join(' \u00b7 ');
     const c = d.colours || {};
     if (/^#[0-9a-f]{6}$/i.test(c.a) && /^#[0-9a-f]{6}$/i.test(c.b)) {
       $('stripe').style.background = `linear-gradient(90deg, ${c.a} 50%, ${c.b} 50%)`;
@@ -104,9 +104,9 @@ export function mountFind(root, search, navigate) {
 
   // ----- the search -----
   const tourItem = (t) => `<a class="f-item" href="/score/find?id=${esc(t.id)}">
-      <div class="f-top"><span>${esc(t.id)} · Tournament</span>${PILL[t.status] || ''}</div>
+      <div class="f-top"><span>${esc(t.id)} \u00b7 Tournament</span>${PILL[t.status] || ''}</div>
       <div class="f-tname">${esc(t.name)}</div>
-      <div class="f-tmeta">${esc([t.place, t.by && 'By ' + t.by, t.matches + (t.matches === 1 ? ' match' : ' matches')].filter(Boolean).join(' · '))}</div></a>`;
+      <div class="f-tmeta">${esc([t.place, t.by && 'By ' + t.by, t.matches + (t.matches === 1 ? ' match' : ' matches')].filter(Boolean).join(' \u00b7 '))}</div></a>`;
   // The home page: everything, as Live / Upcoming / Past. Tournaments sit in the same three groups.
   let allDrawn = '';
   let allTab = '';
@@ -166,7 +166,7 @@ export function mountFind(root, search, navigate) {
     $('tourBox').hidden = true;
     $('searchBox').hidden = false;
     $('topFind').hidden = true; // the page has its own big search box
-    document.title = 'Sportsaal Score · Live cricket scores and video';
+    document.title = 'Sportsaal Score \u00b7 Live cricket scores and video';
     loadAll();
     const list = recent();
     $('recent').innerHTML = list.length
@@ -182,7 +182,7 @@ export function mountFind(root, search, navigate) {
     e.preventDefault();
     const q = $('q').value.trim();
     if (!q) return;
-    $('say').textContent = 'Looking…';
+    $('say').textContent = 'Looking\u2026';
     let r;
     try {
       r = await (await fetch('/api/score/find?id=' + encodeURIComponent(q), { cache: 'no-store' })).json();

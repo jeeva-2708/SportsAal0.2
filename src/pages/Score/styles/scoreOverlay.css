@@ -1,4 +1,4 @@
-﻿/* Sportsaal score overlays. Everything is drawn on a 1920x1080 stage; --a and --b are the theme colours. */
+/* Sportsaal score overlays. Everything is drawn on a 1920x1080 stage; --a and --b are the theme colours. */
 .sc-overlay-shell { --a: #e3211c; --b: #3f0a0a; --on-a: #fff; --on-b: #fff; --dark: #14100f;
   --disp: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", Impact, sans-serif; --body: "Barlow", "Segoe UI", Arial, sans-serif; }
 .sc-overlay-shell *, .sc-overlay-shell *::before, .sc-overlay-shell *::after { box-sizing: border-box; }
@@ -162,7 +162,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb .r span { flex: 1; min-width: 0; font: 700 28px/1.25 var(--disp); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb .r b { font: 800 32px/1.25 var(--disp); }
 .sb .r small { min-width: 30px; font: 600 21px/1 var(--disp); opacity: .8; }
-.sb .r.on span::before { content: "â–¸"; margin-right: 8px; }
+.sb .r.on span::before { content: "\0025b8"; margin-right: 8px; }
 .sb .balls { gap: 5px; }
 .sb .balls i { min-width: 30px; height: 30px; padding: 0 6px; font-size: 16px; }
 .sb .tm { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
@@ -171,7 +171,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb .l2 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sb .bt, .sb .bw { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 
-/* 2016â€“17: a centred bar, a raised score box in the middle, slanted name slabs either side */
+/* 2016\00201317: a centred bar, a raised score box in the middle, slanted name slabs either side */
 .sb17 { left: 50%; right: auto; width: 1500px; transform: translateX(-50%); flex-direction: column; box-shadow: none; filter: drop-shadow(0 12px 26px rgba(0, 0, 0, .5)); }
 .sb17 .t { display: grid; grid-template-columns: 1fr 400px 1fr; align-items: end; }
 .sb17 .slab { height: 46px; display: flex; align-items: center; background: var(--a); color: var(--on-a); clip-path: polygon(30px 0, calc(100% - 30px) 0, 100% 100%, 0 100%); padding: 0 36px; }
@@ -184,7 +184,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb17 .u em { display: grid; place-items: center; height: 100%; background: #f4d35e; color: #14100f; font-style: normal; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 22px 100%); }
 .sb17 .u small { opacity: .8; }
 
-/* 2018â€“20: a light bar with coloured name and score blocks */
+/* 2018\00201320: a light bar with coloured name and score blocks */
 .sb19 { height: 96px; align-items: center; gap: 18px; padding: 0 22px; background: linear-gradient(#fff, #e6eaf0); color: #14100f; border-top: 6px solid var(--b); border-bottom: 8px solid #101014; }
 .sb19 .badge { border-color: #d5dae2; }
 .sb19 .tm { flex: 0 0 420px; gap: 5px; }
@@ -207,7 +207,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb19 .balls i:not(.four):not(.six):not(.w) { background: #fff; color: #14100f; box-shadow: inset 0 0 0 2px #aab1bd; }
 .sb19 .balls .six { background: #14100f; color: #fff; }
 
-/* 2021â€“22: a dark frame, team badges at the ends, bright blocks inside */
+/* 2021\00201322: a dark frame, team badges at the ends, bright blocks inside */
 .sb22 { height: 96px; background: #0c0e13; color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 30px 100%); padding: 6px 0; gap: 4px; }
 .sb22 .end { display: grid; place-items: center; width: 150px; }
 .sb22 .tm { flex: 0 0 400px; gap: 4px; }
@@ -222,7 +222,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb22 .bw .r { height: 44px; align-items: center; background: var(--b); color: var(--on-b); }
 .sb22 .bw .l2 { height: 36px; padding: 0 16px; }
 
-/* 2023â€“24: charcoal bar, slanted lettering, two big boxes on the right */
+/* 2023\00201324: charcoal bar, slanted lettering, two big boxes on the right */
 .sb24 { height: 96px; align-items: center; gap: 16px; padding: 0 20px; background: linear-gradient(#34343a, #17171b); color: #fff; font-style: italic; }
 .sb24 .tm { flex: 0 0 390px; gap: 4px; }
 .sb24 .l1 b { font: italic 800 44px/1 var(--disp); }
@@ -275,7 +275,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb08 .bt, .sb08 .bw { flex: 1 1 0; align-self: stretch; border-left: 3px solid var(--b); }
 .sb08 .bw .l2 { padding: 0 16px; color: #fff; justify-content: flex-start; }
 
-/* 2009â€“10: a brushed-metal bar with blue blocks */
+/* 2009\00201310: a brushed-metal bar with blue blocks */
 .sb10 { height: 86px; align-items: center; gap: 14px; padding: 0 18px; background: linear-gradient(#fdfdfe 0, #d3dae3 46%, #a9b3c1 52%, #e2e7ed 100%); color: #0c1f47; border: 2px solid #7f8a9c; border-radius: 6px; }
 .sb10 .badge { width: 64px; height: 64px; border-color: #7f8a9c; }
 .sb10 .tm { flex: 0 0 400px; gap: 4px; }
@@ -289,7 +289,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb10 .balls i:not(.four):not(.six):not(.w), .sb15 .balls i:not(.four):not(.six):not(.w) { background: #fff; color: #14100f; box-shadow: inset 0 0 0 2px #8c96a6; }
 .sb10 .balls .six, .sb15 .balls .six { background: #14100f; color: #fff; }
 
-/* 2011â€“13: a curved glass pod */
+/* 2011\00201313: a curved glass pod */
 .sb13 { left: 50%; right: auto; width: 1600px; height: 94px; transform: translateX(-50%); align-items: center; gap: 14px; padding: 0 22px; border-radius: 47px; overflow: hidden; background: linear-gradient(rgba(255, 255, 255, .22), rgba(0, 0, 30, .5)), var(--a); border: 3px solid rgba(255, 255, 255, .85); color: #fff; box-shadow: 0 0 0 2px rgba(10, 50, 120, .6), 0 14px 36px rgba(0, 0, 0, .5); }
 .sb13::before { content: ""; position: absolute; left: 20px; right: 20px; top: 3px; height: 40px; border-radius: 40px 40px 60% 60% / 40px 40px 20px 20px; background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .04)); pointer-events: none; }
 .sb13 .badge { width: 70px; height: 70px; }
@@ -302,7 +302,7 @@ html.sc-overlay-html, body.sc-overlay-body { margin: 0; height: 100%; overflow: 
 .sb13 .bw { padding-right: 30px; }
 .sb13 .bw .l2 { padding: 0 16px; justify-content: flex-start; }
 
-/* 2014â€“15: glossy white blocks, blue edges, a gold score */
+/* 2014\00201315: glossy white blocks, blue edges, a gold score */
 .sb15 { height: 90px; gap: 8px; box-shadow: none; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .5)); color: #0b2a66; }
 .sb15 .badge { width: 90px; height: 90px; border-radius: 8px; border: 3px solid var(--a); }
 .sb15 .tm, .sb15 .bt, .sb15 .bw { background: linear-gradient(#fff 0, #f1f5fa 48%, #d5dfec 52%, #e9eff6 100%); border-radius: 8px; border-bottom: 6px solid var(--a); }

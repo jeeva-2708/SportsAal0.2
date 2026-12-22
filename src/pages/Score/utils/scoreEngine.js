@@ -1,4 +1,4 @@
-﻿
+
   // credit: the wicket goes to the bowler.  fielder: a fielder can be recorded.
   const WICKETS = {
     bowled: { label: "Bowled", credit: true },
@@ -362,8 +362,8 @@
   // A short text version of the scorecard, for pasting into WhatsApp (*bold* is WhatsApp's own marking).
   function summaryText(match) {
     const C = compute(match), t = match.teams, L = [];
-    L.push(`ðŸ *${t[C.innings[0].bat].name} vs ${t[C.innings[0].bowl].name}*`);
-    const meta = [match.title, match.venue, match.date].filter(Boolean).join(" Â· ");
+    L.push(`\ud83c\udfcf *${t[C.innings[0].bat].name} vs ${t[C.innings[0].bowl].name}*`);
+    const meta = [match.title, match.venue, match.date].filter(Boolean).join(" \u00b7 ");
     if (meta) L.push(meta);
     for (const S of C.innings) {
       const bat = t[S.bat].players, bowl = t[S.bowl].players;
@@ -379,7 +379,7 @@
       if (topBowl.length) L.push("Bowl: " + topBowl.join(", "));
     }
     L.push("");
-    L.push(C.result ? `ðŸ† ${C.result.text}${C.result.note ? ` (${C.result.note})` : ""}` : statusLine(match, C));
+    L.push(C.result ? `\ud83c\udfc6 ${C.result.text}${C.result.note ? ` (${C.result.note})` : ""}` : statusLine(match, C));
     L.push("Scored on Sportsaal");
     return L.join("\n");
   }

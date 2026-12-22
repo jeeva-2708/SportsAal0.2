@@ -831,8 +831,9 @@ export default function ScoreStudioPage() {
 
               <h3 className="st-sub">Starting soon screen</h3>
               <p className="st-note">
-                Shows both teams, "Match starts at" with the time, and "Stay tuned". Once switched on it stays up until the
-                first ball, then switches itself off. Use "Turn it off" to remove it earlier.
+                Shows both teams, "Match starts at" with the time, and "Stay tuned". It comes on by itself when you load a new
+                match and stays up until the first ball, then switches itself off. Use "Turn it off" to remove it earlier.
+                In the innings break the overlay shows the target by itself until the chase starts.
               </p>
               <div className="st-btns">
                 <button

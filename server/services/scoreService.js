@@ -653,7 +653,8 @@ export async function updateScoreControl(k, s, isAdmin, b) {
     s.logos.a = '';
     s.logos.b = '';
     s.panel = '';
-    s.soon = false;
+    // A newly loaded match shows "Starting soon" by itself until the first ball (the /live route switches it off then).
+    s.soon = true;
     const now = await ensureEventMatch(s.owner, s.m);
     if (now) {
       s.title = now.title;
@@ -1068,6 +1069,44 @@ function valueAfter(text, marker) {
   return null;
 }
 
+// Text typed into the scoring app can arrive damaged: an emoji or symbol saved in the wrong encoding shows up as
+// stray letters such as "\u00e2\u00ad\u0090" in front of a name. Put such text right where possible, then drop emoji
+// and symbols, which the scoreboard fonts cannot draw anyway.
+const CP1252 =
+  '\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178';
+function unbake(s) {
+  if (!/[\u00c2-\u00f4]/.test(s)) return s;
+  const bytes = [];
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    const i = CP1252.indexOf(ch);
+    if (c < 256) bytes.push(c);
+    else if (i >= 0) bytes.push(0x80 + i);
+    else return s;
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes));
+  } catch {
+    return s;
+  }
+}
+export function cleanChText(v) {
+  const was = String(v == null ? '' : v);
+  let s = unbake(was);
+  // damage that could not be put right
+  s = s.replace(
+    /[\u00c2\u00c3\u00e2\u00e3\u00ef\u00f0][\u0080-\u00bf\u02c6\u02dc\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u2013-\u203a\u20ac\u2122]+/g,
+    ' '
+  );
+  s = s
+    .replace(/[\p{Extended_Pictographic}\p{So}\p{Sk}\p{Cc}\p{Cf}\p{Co}\p{Cn}\ufe00-\ufe0f\ufffd]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  s = s.replace(/^[^\p{L}\p{N}(\[]+/u, '');
+  return s || was.replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const clean = cleanChText;
+
 const chLogo = (u) => (u && !/\/default\//.test(u) ? u : '');
 const ballsOf = (overs) => {
   const [o, b] = String(overs || '0').split('.');
@@ -1075,7 +1114,7 @@ const ballsOf = (overs) => {
 };
 const chBatRow = (b) => ({
   pid: b.player_id || 0,
-  name: b.name || b.player_name || '',
+  name: clean(b.name || b.player_name),
   runs: b.runs || 0,
   balls: b.balls || 0,
   fours: b['4s'] || 0,
@@ -1086,7 +1125,7 @@ const chBatRow = (b) => ({
 });
 const chBowlRow = (b) => ({
   pid: b.player_id || 0,
-  name: b.name || b.player_name || '',
+  name: clean(b.name || b.player_name),
   overs: String(b.overs == null ? '' : b.overs),
   maidens: b.maidens || 0,
   runs: b.runs || 0,
@@ -1114,8 +1153,8 @@ function normalizeCricHeroesMatch(id, text) {
         : '';
     return {
       id: t.id,
-      name: t.name || '',
-      short: (t.short_name || shortTeamName(t.name)).toUpperCase(),
+      name: clean(t.name),
+      short: clean(t.short_name || shortTeamName(t.name)).toUpperCase(),
       logo: chLogo(t.logo),
       score,
       overs: started ? String(last.overs_played || '') : '',
@@ -1130,11 +1169,11 @@ function normalizeCricHeroesMatch(id, text) {
   if (batting < 0 && (teams[0].score || teams[1].score)) batting = teams[1].score ? 1 : 0;
 
   const innings = cards.map((c) => ({
-    team: c.teamName || '',
+    team: clean(c.teamName),
     teamId: c.team_id,
     score: c.inning && c.inning.summary ? c.inning.summary.score : '',
     overs: c.inning ? String(c.inning.overs_played || '') : '',
-    batAll: (c.batting || []).map((b) => ({ ...chBatRow(b), how: String(b.how_to_out || '') })),
+    batAll: (c.batting || []).map((b) => ({ ...chBatRow(b), how: clean(b.how_to_out) })),
     bowlAll: (c.bowling || []).map(chBowlRow),
     extras: c.extras ? `${c.extras.total || 0} ${c.extras.summary || ''}`.trim() : '',
     bat: (c.batting || []).map(chBatRow).sort((x, y) => y.runs - x.runs).slice(0, 3),
@@ -1180,14 +1219,14 @@ function normalizeCricHeroesMatch(id, text) {
     id,
     status: d.status || '',
     live,
-    title: (d.tournament_name || '').trim(),
-    round: d.tournament_round_name || '',
-    ground: d.ground_name || '',
+    title: clean(d.tournament_name),
+    round: clean(d.tournament_round_name),
+    ground: clean(d.ground_name),
     overs: d.overs || 0,
-    toss: d.toss_details || '',
+    toss: clean(d.toss_details),
     startsAt: d.start_datetime || '',
-    result: d.status === 'past' && d.match_summary ? d.match_summary.summary || '' : '',
-    note: d.status !== 'past' && d.match_summary ? d.match_summary.summary || '' : '',
+    result: d.status === 'past' && d.match_summary ? clean(d.match_summary.summary) : '',
+    note: d.status !== 'past' && d.match_summary ? clean(d.match_summary.summary) : '',
     teams,
     batting,
     batters,
@@ -1196,12 +1235,13 @@ function normalizeCricHeroesMatch(id, text) {
     chase,
     innings,
     powerplay: !!(md && md.is_powerplay_ongoing),
+    mini: !!md, // true when the live card (striker, bowler, this over) came with the page
     extra: md
       ? {
           partnership: String(md.current_partnership || ''),
           lastWicket:
             md.last_wicket && md.last_wicket !== '-'
-              ? String(md.last_wicket).replace(/<[^>]*>/g, ' ').trim()
+              ? clean(String(md.last_wicket).replace(/<[^>]*>/g, ' '))
               : '',
           projected: md.projected_score || 0,
         }
@@ -1309,6 +1349,13 @@ export async function getScoreMatch(input) {
         error: 'CricHeroes has no match at that link. It may have been deleted there, or the link is wrong.',
       }
     );
+  }
+  // The live card sometimes goes missing from one answer in the middle of an over. The bar would then lose the
+  // batters and bowler for a moment and show the toss line instead, so the last full answer is kept for up to 30 seconds.
+  if (data.mini) data.miniAt = data.at;
+  else if (hit && hit.mini && hit.live && data.live && Date.now() - hit.miniAt < 30000) {
+    hit.at = Date.now();
+    return withProfiles(hit);
   }
   matchCache.set(id, data);
   if (matchCache.size > 200) matchCache.delete(matchCache.keys().next().value);

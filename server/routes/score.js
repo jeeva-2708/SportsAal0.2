@@ -499,7 +499,7 @@ router.get('/watch', async (req, res) => {
       res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
       return res.status(t ? 200 : 404).send(
         JSON.stringify({
-          name: label ? `${label} · Sportsaal Score` : 'Sportsaal Score',
+          name: label ? `${label} \u00b7 Sportsaal Score` : 'Sportsaal Score',
           short_name: 'Sportsaal Score',
           start_url: `/score/watch?${t ? t.link : ''}`,
           scope: '/score/',
@@ -733,7 +733,7 @@ router.all('/events', async (req, res) => {
         stream: showing ? showing.name : '',
         name: names[0] && names[1] ? `${names[0]} v ${names[1]}` : 'Match ' + m.id,
         status: l ? l.status : '',
-        line: l ? l.line || [l.teams[0].score, l.teams[1].score].filter(Boolean).join(' · ') : '',
+        line: l ? l.line || [l.teams[0].score, l.teams[1].score].filter(Boolean).join(' \u00b7 ') : '',
       };
     };
     const tours = await toursOf(me);

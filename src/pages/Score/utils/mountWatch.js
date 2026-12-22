@@ -1,9 +1,10 @@
 // Sportsaal Score viewer page: shows a match score with its YouTube live. Viewers can only look.
 // Opened by a stream's viewer link (/score/watch?v=...) or by one match's id (/score/watch?m=M123456).
 // Ported from the standalone app's watch.js. Returns a cleanup function.
-import { esc, safeUrl } from './publicShared.js';
+import { esc, safeUrl, makeToast } from './publicShared.js';
 
 const POLL_MS = 5000;
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 const shortName = (name) => {
   const words = String(name || '').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -69,7 +70,7 @@ function hero(m, d) {
     : m.status === 'past'
       ? `<span class="w-pill">FINISHED</span>`
       : `<span class="w-pill">UPCOMING</span>`;
-  const head = [m.title, m.round].filter(Boolean).join(' · ');
+  const head = [m.title, m.round].filter(Boolean).join(' \u00b7 ');
   const rows = m.teams
     .map(
       (t, i) =>
@@ -80,11 +81,39 @@ function hero(m, d) {
   return `<div class="w-title"><span>${esc(head)}</span>${pill}</div>${rows}${st ? `<div class="w-status">${esc(st)}</div>` : ''}`;
 }
 
+// "c Isaiah b Sanush Suryadev" split into how the batter got out and the bowler who took the wicket.
+// A run out or a retirement has no bowler.
+function dismissal(how) {
+  const s = String(how || '').replace(/\u2020/g, '').trim(); // the dagger marks the wicketkeeper
+  if (!s || /^not out$/i.test(s)) return { how: s ? 'Not out' : '', by: '' };
+  const m = s.match(/^(.*?)(?:^|\s)b\s+(\S.*)$/i);
+  if (!m || /^run\s*out/i.test(s)) return { how: s.replace(/^run\s*out/i, 'Run out'), by: '' };
+  const pre = m[1].trim();
+  const kind = !pre
+    ? 'Bowled'
+    : /^c\s*(&|and)$/i.test(pre)
+      ? 'Caught & bowled'
+      : /^lbw$/i.test(pre)
+        ? 'LBW'
+        : /^hit\s*wicket$/i.test(pre)
+          ? 'Hit wicket'
+          : /^c\s+/i.test(pre)
+            ? 'Caught by ' + pre.replace(/^c\s+/i, '')
+            : /^st\s+/i.test(pre)
+              ? 'Stumped by ' + pre.replace(/^st\s+/i, '')
+              : pre;
+  return { how: kind, by: m[2].trim() };
+}
+const howHtml = (how) => {
+  const x = dismissal(how);
+  return x.how ? `<small>${esc(x.how)}${x.by ? ` <span class="w-by">Wicket: <b>${esc(x.by)}</b></span>` : ''}</small>` : '';
+};
+
 const batTable = (rows, withHow) =>
   `<table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>${rows
     .map(
       (b) =>
-        `<tr class="${b.out ? '' : 'in'}"><td class="n"><b>${esc(b.name)}${b.strike ? ' *' : ''}</b>${withHow && b.how ? `<small>${esc(b.how)}</small>` : ''}</td><td class="k">${esc(b.runs)}</td><td>${esc(b.balls)}</td><td>${esc(b.fours)}</td><td>${esc(b.sixes)}</td><td>${esc(b.sr)}</td></tr>`
+        `<tr class="${b.out ? '' : 'in'}"><td class="n"><b>${esc(b.name)}${b.strike ? ' *' : ''}</b>${withHow ? howHtml(b.how) : ''}</td><td class="k">${esc(b.runs)}</td><td>${esc(b.balls)}</td><td>${esc(b.fours)}</td><td>${esc(b.sixes)}</td><td>${esc(b.sr)}</td></tr>`
     )
     .join('')}</tbody></table>`;
 const bowlTable = (rows) =>
@@ -128,12 +157,15 @@ function liveTab(m) {
 function cardTab(m) {
   const inns = (m.innings || []).filter((n) => (n.batAll && n.batAll.length) || (n.bowlAll && n.bowlAll.length));
   if (!inns.length) return `<div class="w-card"><div class="w-none">The full scorecard appears once the match starts.</div></div>`;
-  return inns
+  return (
+    `<button type="button" class="w-dl" data-dl><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>Download scorecard</button>` +
+    inns
     .map(
       (n) => `<div class="w-card"><h3>${esc(n.team)}<b>${esc(n.score || '')}${n.overs ? ` (${esc(n.overs)} ov)` : ''}</b></h3>${batTable(n.batAll || [], true)}${line('Extras', n.extras)}</div>
       <div class="w-card"><h3>Bowling</h3>${bowlTable(n.bowlAll || [])}</div>`
     )
-    .join('');
+    .join('')
+  );
 }
 function infoTab(m, d) {
   const rows =
@@ -147,6 +179,99 @@ function infoTab(m, d) {
   return `<div class="w-card">${rows || `<div class="w-none">No details yet.</div>`}</div>`;
 }
 
+// The full scorecard drawn on a canvas, 1080 px wide.
+function cardPicture(m, d) {
+  const inns = (m.innings || []).filter((n) => (n.batAll && n.batAll.length) || (n.bowlAll && n.bowlAll.length));
+  const W = 1080, P = 36, BAT = 74, BOWL = 52, HEAD = 46, TITLE = 64;
+  const st = statusLine(m), headH = 300 + (st ? 62 : 0);
+  const innH = (n) => TITLE + HEAD + (n.batAll || []).length * BAT + 58 + 18 + TITLE + HEAD + (n.bowlAll || []).length * BOWL + 30;
+  const H = headH + inns.reduce((a, n) => a + innH(n), 0) + 84;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d');
+  const F = (w, px, cond) => { c.font = `${w} ${px}px ${cond ? '"Barlow Condensed", ' : ''}Barlow, Arial, sans-serif`; };
+  const text = (s, x, y, max, align) => { // one line, cut with "..." if it is too long
+    s = String(s == null ? '' : s);
+    c.textAlign = align || 'left';
+    if (max && c.measureText(s).width > max) {
+      while (s.length > 1 && c.measureText(s + '...').width > max) s = s.slice(0, -1);
+      s += '...';
+    }
+    c.fillText(s, x, y);
+  };
+  const box = (x, y, w, h, r, fill) => {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fillStyle = fill; c.fill();
+  };
+  c.fillStyle = '#f6f1ee'; c.fillRect(0, 0, W, H);
+  // top: brand, tournament, the two totals, the result
+  c.fillStyle = '#3f0a0a'; c.fillRect(0, 0, W, headH - 24);
+  c.fillStyle = '#e3211c'; c.fillRect(0, headH - 24, W, 6);
+  c.fillStyle = '#fff'; F('italic 800', 40, true); text('SPORTSAAL SCORE', P, 62);
+  F(600, 24); c.fillStyle = '#f3c9c7'; text(m.status === 'past' ? 'FULL SCORECARD' : m.live ? 'LIVE SCORECARD' : 'SCORECARD', W - P, 60, 0, 'right');
+  F(500, 26); c.fillStyle = '#f1dedd'; text([m.title, m.round].filter(Boolean).join('  |  '), P, 108, W - P * 2);
+  m.teams.forEach((t, i) => {
+    const y = 170 + i * 58;
+    c.fillStyle = '#fff'; F(700, 38); text(t.name, P, y, W - P * 2 - 330);
+    F(800, 42); text(t.score || '', W - P - 150, y, 0, 'right');
+    F(500, 26); c.fillStyle = '#f1dedd'; text(t.overs ? `(${t.overs} ov)` : '', W - P, y, 0, 'right');
+  });
+  if (st) { F(600, 28); c.fillStyle = '#ffd9a8'; text(st, P, 290, W - P * 2); }
+  let y = headH;
+  const cols = [W - P - 24, W - P - 144, W - P - 224, W - P - 304, W - P - 394]; // right edges: SR, 6s, 4s, B, R
+  const bcols = [W - P - 24, W - P - 144, W - P - 244, W - P - 344, W - P - 444]; // Econ, W, R, M, O
+  const thead = (first, names, edges) => {
+    c.fillStyle = '#fff'; c.fillRect(P, y, W - P * 2, HEAD); F(600, 22); c.fillStyle = '#7a6a66'; text(first, P + 24, y + 31);
+    names.forEach((n, i) => text(n, edges[i], y + 31, 0, 'right'));
+    y += HEAD;
+  };
+  const rule = () => { c.fillStyle = '#eadfdb'; c.fillRect(P, y, W - P * 2, 1); };
+  for (const n of inns) {
+    const bat = n.batAll || [], bowl = n.bowlAll || [];
+    box(P, y, W - P * 2, TITLE + HEAD + bat.length * BAT + 58, 18, '#fff');
+    box(P, y, W - P * 2, TITLE, 18, '#fbeeed'); c.fillRect(P, y + 30, W - P * 2, TITLE - 30);
+    F('italic 700', 32, true); c.fillStyle = '#3f0a0a'; text(String(n.team || '').toUpperCase(), P + 24, y + 43, W - P * 2 - 330);
+    F(800, 32); c.fillStyle = '#14100f'; text(`${n.score || ''}${n.overs ? ` (${n.overs} ov)` : ''}`, W - P - 24, y + 43, 0, 'right');
+    y += TITLE;
+    thead('Batter', ['SR', '6s', '4s', 'B', 'R'], cols);
+    for (const b of bat) {
+      rule();
+      const x = dismissal(b.how), nameW = cols[4] - 70 - (P + 24);
+      F(700, 28); c.fillStyle = b.out ? '#14100f' : '#e3211c'; text(b.name, P + 24, y + 31, nameW);
+      // the dismissal line is made a little smaller when it is long, so the wicket-taker's name is never cut off
+      const how = x.how + (x.by ? '  |  Wicket: ' : '');
+      F(500, 22); const w1 = c.measureText(how).width; F(700, 22); const full = w1 + (x.by ? c.measureText(x.by).width : 0);
+      const px = Math.max(16, Math.min(22, Math.floor((22 * nameW) / (full || 1))));
+      F(500, px); c.fillStyle = '#6b5d59'; text(how, P + 24, y + 60, nameW);
+      if (x.by) { const w = Math.min(c.measureText(how).width, nameW - 40); F(700, px); c.fillStyle = '#14100f'; text(x.by, P + 24 + w, y + 60, nameW - w); }
+      F(800, 28); c.fillStyle = '#14100f'; text(b.runs, cols[4], y + 44, 0, 'right');
+      F(500, 26); [b.sr, b.sixes, b.fours, b.balls].forEach((v, i) => text(v, cols[i], y + 44, 0, 'right'));
+      y += BAT;
+    }
+    rule(); F(500, 24); c.fillStyle = '#6b5d59'; text('Extras', P + 24, y + 37);
+    F(700, 24); c.fillStyle = '#14100f'; text(n.extras || '0', W - P - 24, y + 37, W - P * 2 - 200, 'right');
+    y += 58 + 18;
+    box(P, y, W - P * 2, TITLE + HEAD + bowl.length * BOWL, 18, '#fff');
+    box(P, y, W - P * 2, TITLE, 18, '#fbeeed'); c.fillRect(P, y + 30, W - P * 2, TITLE - 30);
+    F('italic 700', 30, true); c.fillStyle = '#3f0a0a'; text('BOWLING', P + 24, y + 42);
+    y += TITLE;
+    thead('Bowler', ['Econ', 'W', 'R', 'M', 'O'], bcols);
+    for (const b of bowl) {
+      rule();
+      F(600, 26); c.fillStyle = '#14100f'; text(b.name, P + 24, y + 35, bcols[4] - 90 - (P + 24));
+      F(500, 26); [b.econ, null, b.runs, b.maidens, b.overs].forEach((v, i) => { if (v != null) text(v, bcols[i], y + 35, 0, 'right'); });
+      F(800, 26); text(b.wickets, bcols[1], y + 35, 0, 'right');
+      y += BOWL;
+    }
+    y += 30;
+  }
+  F(500, 22); c.fillStyle = '#7a6a66';
+  text([d.mid ? 'Match ID ' + d.mid : '', m.ground, when(m.startsAt)].filter(Boolean).join('  |  '), P, y + 34, W - P * 2 - 320);
+  text('Scorecard by Sportsaal Score', W - P, y + 34, 0, 'right');
+  return cv;
+}
+
 export function mountWatch(root, search) {
   const $ = (id) => root.querySelector('#' + id);
   const params = new URLSearchParams(search);
@@ -158,6 +283,9 @@ export function mountWatch(root, search) {
   let tabPicked = false;
   let shownYt = null;
   let lastDrawn = '';
+  let shownMatch = null;
+  let shownData = null;
+  const toast = makeToast(root);
   // The score can be held back a few seconds so it does not run ahead of the YouTube picture.
   // Each answer is kept with the time it arrived; the one shown is the newest that is old enough.
   const held = [];
@@ -171,6 +299,8 @@ export function mountWatch(root, search) {
 
   function draw(d) {
     const m = withEdits(d);
+    shownMatch = m;
+    shownData = d;
     // The YouTube player is only touched when the video changes, so it never restarts while someone is watching.
     if (d.yt !== shownYt) {
       shownYt = d.yt;
@@ -183,8 +313,8 @@ export function mountWatch(root, search) {
     if (sig === lastDrawn) return;
     lastDrawn = sig;
     document.title = m
-      ? `${m.teams.map((t) => `${t.short} ${t.score || ''}`.trim()).join(' v ')} · Sportsaal Score`
-      : 'Live score · Sportsaal Score';
+      ? `${m.teams.map((t) => `${t.short} ${t.score || ''}`.trim()).join(' v ')} \u00b7 Sportsaal Score`
+      : 'Live score \u00b7 Sportsaal Score';
     const c = d.colours || {};
     if (/^#[0-9a-f]{6}$/i.test(c.a) && /^#[0-9a-f]{6}$/i.test(c.b)) {
       $('stripe').style.background = `linear-gradient(90deg, ${c.a} 50%, ${c.b} 50%)`;
@@ -197,7 +327,7 @@ export function mountWatch(root, search) {
     $('tour').hidden = !tour;
     if (tour) {
       $('tour').setAttribute('href', '/score/find?id=' + tour.id);
-      $('tour').innerHTML = `<span>${esc(tour.name)}</span><b>All matches ›</b>`;
+      $('tour').innerHTML = `<span>${esc(tour.name)}</span><b>All matches \u203a</b>`;
     }
     if (d.mid && m && /^M\d{6}$/.test(d.mid)) {
       try {
@@ -210,7 +340,7 @@ export function mountWatch(root, search) {
         // private browsing
       }
     }
-    $('foot').innerHTML = (d.mid ? `Match ID <b>${esc(d.mid)}</b> · ` : '') + 'Scorecard by Sportsaal Score';
+    $('foot').innerHTML = (d.mid ? `Match ID <b>${esc(d.mid)}</b> \u00b7 ` : '') + 'Scorecard by Sportsaal Score';
     $('tabs').hidden = !m;
     root.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     $('body').innerHTML = !m ? '' : tab === 'card' ? cardTab(m) : tab === 'info' ? infoTab(m, d) : liveTab(m);
@@ -266,12 +396,55 @@ export function mountWatch(root, search) {
     }
   };
   $('tabs').addEventListener('click', onTab);
+  // Download scorecard: the full card drawn as one picture (PNG), easy to save and to send on WhatsApp.
+  async function downloadCard() {
+    if (!shownMatch) return;
+    toast('Making the scorecard picture...');
+    try {
+      await Promise.all(
+        ['700 28px Barlow', '500 22px Barlow', '800 28px Barlow', '600 26px Barlow', 'italic 700 32px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"'].map((f) =>
+          document.fonts.load(f)
+        )
+      );
+    } catch {
+      // draw with the fallback font
+    }
+    const m = shownMatch;
+    const cv = cardPicture(m, shownData);
+    const name = `scorecard-${shownData.mid || m.teams.map((t) => t.short).join('-v-') || 'match'}.png`.replace(/[^\w.-]+/g, '');
+    cv.toBlob(async (blob) => {
+      if (!blob) return toast('The picture could not be made on this phone.');
+      const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+      // iPhones do not save a download from an installed app; there the Share sheet has "Save Image".
+      if (isIos() && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: document.title });
+        } catch {
+          // closed the share sheet
+        }
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      toast('Scorecard saved to your downloads.');
+    }, 'image/png');
+  }
+  const onBody = (e) => {
+    if (e.target.closest('[data-dl]')) downloadCard();
+  };
+  $('body').addEventListener('click', onBody);
 
   if (!ASK) {
     problem('This link is not complete. Ask the organiser to send the scorecard link again.');
     return () => {
       stopped = true;
       $('tabs').removeEventListener('click', onTab);
+      $('body').removeEventListener('click', onBody);
     };
   }
 
@@ -289,6 +462,7 @@ export function mountWatch(root, search) {
     clearInterval(showId);
     document.removeEventListener('visibilitychange', onVisible);
     $('tabs').removeEventListener('click', onTab);
+    $('body').removeEventListener('click', onBody);
     const yt = $('yt');
     if (yt) yt.src = 'about:blank';
   };

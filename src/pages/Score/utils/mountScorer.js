@@ -1,4 +1,4 @@
-﻿/* Sportsaal Score â€” the pages: match list, new match, live scoring and the scorecard.
+/* Sportsaal Score \u2014 the pages: match list, new match, live scoring and the scorecard.
    Matches are saved in this browser (localStorage). All the cricket rules live in engine.js. */
 import E from './scoreEngine.js';
 export function mountScoreScorer({ app, dlg, toastEl }) {
@@ -10,7 +10,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
   
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const num = (n, d) => (Number.isFinite(n) ? n.toFixed(d) : "â€“");
+  const num = (n, d) => (Number.isFinite(n) ? n.toFixed(d) : "\u2013");
   const plural = E.plural;
 
   /* ---------- saved matches ---------- */
@@ -61,8 +61,8 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
     const x = new Date(d + "T00:00:00");
     return isNaN(x) ? "" : x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   };
-  const metaLine = (m) => [m.title, m.venue, niceDate(m.date)].filter(Boolean).map(esc).join(" Â· ");
-  const chip = (b, fresh) => `<span class="chip ${b.cls}${fresh ? " fresh" : ""}">${b.cls === "dot" ? "â€¢" : esc(b.txt)}</span>`;
+  const metaLine = (m) => [m.title, m.venue, niceDate(m.date)].filter(Boolean).map(esc).join(" \u00b7 ");
+  const chip = (b, fresh) => `<span class="chip ${b.cls}${fresh ? " fresh" : ""}">${b.cls === "dot" ? "\u2022" : esc(b.txt)}</span>`;
 
   /* ---------- home: the match list ---------- */
   const BALL = `<svg class="hero-ball" viewBox="0 0 200 200" aria-hidden="true">
@@ -94,7 +94,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
       </section>
       <section class="sec">
         <h2 class="sec-h">Your matches</h2>
-        ${cards ? `<div class="mlist">${cards}</div>` : `<div class="empty"><b>No matches yet</b>Start one with â€œNew matchâ€, or open the sample to see how a finished scorecard looks.</div>`}
+        ${cards ? `<div class="mlist">${cards}</div>` : `<div class="empty"><b>No matches yet</b>Start one with \u201cNew match\u201d, or open the sample to see how a finished scorecard looks.</div>`}
       </section>`;
   }
 
@@ -163,13 +163,13 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
           <h1>New match</h1>
           <p class="lede">Set up the match, then both playing teams, then the toss.</p>
 
-          <h2 class="step">1 Â· Teams</h2>
+          <h2 class="step">1 \u00b7 Teams</h2>
           <div class="grid2 stack">
             <label class="field">Team 1<input name="t0" required maxlength="40" placeholder="e.g. Red Strikers" /></label>
             <label class="field">Team 2<input name="t1" required maxlength="40" placeholder="e.g. Royal Kings" /></label>
           </div>
 
-          <h2 class="step">2 Â· Match details</h2>
+          <h2 class="step">2 \u00b7 Match details</h2>
           <div class="grid3">
             <label class="field">Match type<select name="type">${opts(E.MATCH_TYPES)}</select></label>
             <label class="field">Ball type<select name="ball">${opts(E.BALLS)}</select></label>
@@ -182,7 +182,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
             <label class="field">Runs for a wide / no ball<span class="pair"><input name="wide" type="number" min="0" max="5" value="1" aria-label="Runs for a wide" /><input name="noBall" type="number" min="0" max="5" value="1" aria-label="Runs for a no ball" /></span></label>
           </div>
           <p class="hint">Overs per bowler 0 means no limit. Clear both power play boxes for no power play.</p>
-          <label class="field">Match or tournament name<input name="title" maxlength="80" placeholder="e.g. Sportsaal Cup Â· Final" /></label>
+          <label class="field">Match or tournament name<input name="title" maxlength="80" placeholder="e.g. Sportsaal Cup \u00b7 Final" /></label>
           <div class="grid3">
             <label class="field">City / town<input name="city" maxlength="60" /></label>
             <label class="field">Ground<input name="venue" maxlength="80" /></label>
@@ -192,12 +192,12 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
             <label class="field">Scorer<input name="scorer" maxlength="40" placeholder="Optional" /></label>
           </div>
 
-          <h2 class="step">3 Â· Playing teams</h2>
+          <h2 class="step">3 \u00b7 Playing teams</h2>
           <p class="hint">Enter the players you have: empty rows are skipped, so a team can start short. Use "Add another player" for extras and substitutes, and you can add more players during the match. Mark a captain (C) and a wicket-keeper (WK).</p>
           ${squad(0)}
           ${squad(1)}
 
-          <h2 class="step">4 Â· Toss</h2>
+          <h2 class="step">4 \u00b7 Toss</h2>
           <fieldset class="seg">
             <legend>Toss won by</legend>
             <div class="seg-row">
@@ -213,7 +213,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
             </div>
           </fieldset>
           <p class="err" id="setupErr" hidden></p>
-          <button class="btn btn-red full">Start match â†’</button>
+          <button class="btn btn-red full">Start match \u2192</button>
         </form>
       </div>`;
   }
@@ -278,24 +278,24 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
     const board = `
       <div class="sb">
         <div class="sb-l">
-          <span class="sb-inn">${esc(t[S.bat].name)} Â· ${S.n === 0 ? "1st innings" : `chasing ${S.target}`}</span>
+          <span class="sb-inn">${esc(t[S.bat].name)} \u00b7 ${S.n === 0 ? "1st innings" : `chasing ${S.target}`}</span>
           <b class="sb-score">${S.runs}<i>/${S.wkts}</i></b>
-          <span class="sb-sub">${sub.join(" Â· ") || `${plural(m.overs, "over")} a side Â· ${m.players} players`}</span>
+          <span class="sb-sub">${sub.join(" \u00b7 ") || `${plural(m.overs, "over")} a side \u00b7 ${m.players} players`}</span>
         </div>
         <div class="sb-r"><b>${S.oversText}</b><span>of ${plural(m.overs, "over")}</span></div>
       </div>
-      ${S.target != null && !S.closed ? `<div class="chase">Need ${plural(S.required, "run")} from ${plural(S.ballsLeft, "ball")} Â· Required rate ${num(S.rrr, 2)}</div>` : ""}`;
+      ${S.target != null && !S.closed ? `<div class="chase">Need ${plural(S.required, "run")} from ${plural(S.ballsLeft, "ball")} \u00b7 Required rate ${num(S.rrr, 2)}</div>` : ""}`;
 
-    const blank = `<td>â€”</td><td></td><td></td><td></td><td></td><td></td>`;
+    const blank = `<td>\u2014</td><td></td><td></td><td></td><td></td><td></td>`;
     const batRow = (p, on) => {
       if (p == null) return `<tr class="idle">${blank}</tr>`;
       const b = S.batters.find((x) => x.p === p);
-      return `<tr class="${on ? "on" : ""}"><td>${esc(batN[p])}</td><td class="r">${b.runs}</td><td>${b.balls}</td><td>${b.fours}</td><td>${b.sixes}</td><td>${b.balls ? num((b.runs * 100) / b.balls, 1) : "â€“"}</td></tr>`;
+      return `<tr class="${on ? "on" : ""}"><td>${esc(batN[p])}</td><td class="r">${b.runs}</td><td>${b.balls}</td><td>${b.fours}</td><td>${b.sixes}</td><td>${b.balls ? num((b.runs * 100) / b.balls, 1) : "\u2013"}</td></tr>`;
     };
     let bowlRow = `<tr class="idle">${blank}</tr>`;
     if (S.bowler != null) {
       const b = S.bowlers.find((x) => x.p === S.bowler) || { balls: 0, maidens: 0, runs: 0, wkts: 0 };
-      bowlRow = `<tr><td>${esc(bowlN[S.bowler])}</td><td>${E.oversStr(b.balls, bpo)}</td><td>${b.maidens}</td><td>${b.runs}</td><td class="r">${b.wkts}</td><td>${b.balls ? num((b.runs * bpo) / b.balls, 2) : "â€“"}</td></tr>`;
+      bowlRow = `<tr><td>${esc(bowlN[S.bowler])}</td><td>${E.oversStr(b.balls, bpo)}</td><td>${b.maidens}</td><td>${b.runs}</td><td class="r">${b.wkts}</td><td>${b.balls ? num((b.runs * bpo) / b.balls, 2) : "\u2013"}</td></tr>`;
     }
     const crease = `
       <table class="mini">
@@ -322,12 +322,12 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
     else pad = keyPad();
 
     app.innerHTML = `
-      <div class="crumbs"><a href="#/">â† Matches</a><span>${esc(t[0].name)} v ${esc(t[1].name)}</span><a href="#/m/${id}/card">Scorecard â†’</a></div>
+      <div class="crumbs"><a href="#/">\u2190 Matches</a><span>${esc(t[0].name)} v ${esc(t[1].name)}</span><a href="#/m/${id}/card">Scorecard \u2192</a></div>
       <div class="score-wrap">
         <section class="console" aria-label="Scoring">${board}${crease}${overRow}${pad}</section>
         <aside class="side">
           <div class="sheet">${inningsHTML(m, S)}</div>
-          <p class="side-link"><a href="#/m/${id}/card">Open the full scorecard â†’</a></p>
+          <p class="side-link"><a href="#/m/${id}/card">Open the full scorecard \u2192</a></p>
         </aside>
       </div>`;
     ui.fresh = false;
@@ -359,14 +359,14 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
         <div class="mods">${mod("wd", "Wide")}${mod("nb", "No ball")}${mod("b", "Bye")}${mod("lb", "Leg bye")}</div>
         ${ex === "nb" ? `<div class="from"><span>Runs came off the</span>${from("bat", "Bat")}${from("b", "Byes")}${from("lb", "Leg byes")}</div>` : ""}
         <div class="tools six">
-          <button class="tool undo" data-act="undo">â†¶ Undo</button>
-          <button class="tool" data-act="swap">â‡„ Swap strike</button>
+          <button class="tool undo" data-act="undo">\u21b6 Undo</button>
+          <button class="tool" data-act="swap">\u21c4 Swap strike</button>
           <button class="tool" data-act="retire">Retire batter</button>
           <button class="tool" data-act="newbowler">Change bowler</button>
           <button class="tool" data-act="names">Players</button>
           <button class="tool" data-act="endinn">End innings</button>
         </div>
-        <p class="kbd">Keyboard: 0â€“6 runs Â· W wide Â· N no ball Â· B bye Â· L leg bye Â· O out Â· U undo</p>
+        <p class="kbd">Keyboard: 0\u20136 runs \u00b7 W wide \u00b7 N no ball \u00b7 B bye \u00b7 L leg bye \u00b7 O out \u00b7 U undo</p>
       </div>`;
   }
 
@@ -407,7 +407,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
       } else {
         if (!ok) return ""; // at the crease, or already out
         const rec = S.batters.find((b) => b.p === p);
-        if (rec && rec.retired) tag = `retired hurt Â· ${rec.runs} (${rec.balls})`;
+        if (rec && rec.retired) tag = `retired hurt \u00b7 ${rec.runs} (${rec.balls})`;
       }
       return `<button class="pk" data-pick="${p}"${ok ? "" : " disabled"}><b>${esc(name)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}</button>`;
     }).join("");
@@ -422,7 +422,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
         </form>
         <div class="tools">
           ${manual ? `<button class="tool" data-act="cancelpick">Cancel</button>` : ""}
-          <button class="tool undo" data-act="undo">â†¶ Undo</button>
+          <button class="tool undo" data-act="undo">\u21b6 Undo</button>
           <button class="tool" data-act="names">Players</button>
           <button class="tool" data-act="endinn">End innings</button>
         </div>
@@ -436,8 +436,8 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
         <span class="status live">Innings break</span>
         <h3>${esc(t[a.bowl].name)} need ${a.runs + 1} to win</h3>
         <p>${esc(t[a.bat].name)} made ${a.runs}/${a.wkts} in ${a.oversText} overs.</p>
-        <button class="btn btn-red" data-act="second">Start the 2nd innings â†’</button>
-        <button class="btn btn-line" data-act="undo">â†¶ Undo the last entry</button>
+        <button class="btn btn-red" data-act="second">Start the 2nd innings \u2192</button>
+        <button class="btn btn-line" data-act="undo">\u21b6 Undo the last entry</button>
       </div></div>`;
   }
 
@@ -447,9 +447,9 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
         <span class="status done">Match over</span>
         <h3>${esc(C.result.text)}</h3>
         <p>${C.result.note ? esc(C.result.note) + ". " : ""}The scorecard is ready.</p>
-        <a class="btn btn-red" href="#/m/${esc(m.id)}/card">View the scorecard â†’</a>
+        <a class="btn btn-red" href="#/m/${esc(m.id)}/card">View the scorecard \u2192</a>
         <button class="btn btn-line" data-act="copy">Copy summary for WhatsApp</button>
-        <button class="btn btn-line" data-act="undo">â†¶ Undo the last entry</button>
+        <button class="btn btn-line" data-act="undo">\u21b6 Undo the last entry</button>
       </div></div>`;
   }
 
@@ -656,16 +656,16 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
     const batRows = S.batters.map((b) => `
       <tr class="${b.out ? "" : "no"}">
         <th scope="row"><span class="pn">${esc(batN[b.p])}${!S.closed && b.p === S.striker ? `<i class="onstrike" title="On strike"></i>` : ""}</span><span class="how">${esc(E.howOut(m, S, b))}</span></th>
-        <td class="r">${b.runs}</td><td>${b.balls}</td><td>${b.fours}</td><td>${b.sixes}</td><td>${b.balls ? num((b.runs * 100) / b.balls, 1) : "â€“"}</td>
+        <td class="r">${b.runs}</td><td>${b.balls}</td><td>${b.fours}</td><td>${b.sixes}</td><td>${b.balls ? num((b.runs * 100) / b.balls, 1) : "\u2013"}</td>
       </tr>`).join("");
     const x = S.extras;
     const rest = batN.filter((_, p) => !S.batters.some((b) => b.p === p));
-    const fow = S.fow.map((f) => `${f.n}-${f.score} (${esc(batN[f.p])}, ${f.at} ov)`).join(" Â· ");
+    const fow = S.fow.map((f) => `${f.n}-${f.score} (${esc(batN[f.p])}, ${f.at} ov)`).join(" \u00b7 ");
     const bowlRows = S.bowlers.map((b) => `
       <tr>
         <th scope="row"><span class="pn">${esc(bowlN[b.p])}</span></th>
         <td>${E.oversStr(b.balls, bpo)}</td><td>${b.maidens}</td><td>${b.runs}</td><td class="r">${b.wkts}</td>
-        <td>${b.balls ? num((b.runs * bpo) / b.balls, 2) : "â€“"}</td><td class="wide-only">${b.wd}</td><td class="wide-only">${b.nb}</td>
+        <td>${b.balls ? num((b.runs * bpo) / b.balls, 2) : "\u2013"}</td><td class="wide-only">${b.wd}</td><td class="wide-only">${b.nb}</td>
       </tr>`).join("");
     const overs = S.overs.map((o) => `
       <li>
@@ -675,13 +675,13 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
       </li>`).join("");
     return `
       <section class="inn">
-        <h2 class="inn-h"><span>${esc(t[S.bat].name)}</span><small>${S.n === 0 ? "1st" : "2nd"} innings${S.target != null ? ` Â· target ${S.target}` : ""}</small><b>${S.runs}/${S.wkts}</b><small>(${S.oversText} ov)</small></h2>
+        <h2 class="inn-h"><span>${esc(t[S.bat].name)}</span><small>${S.n === 0 ? "1st" : "2nd"} innings${S.target != null ? ` \u00b7 target ${S.target}` : ""}</small><b>${S.runs}/${S.wkts}</b><small>(${S.oversText} ov)</small></h2>
         <table class="tbl">
           <thead><tr><th scope="col">Batting</th><th scope="col">R</th><th scope="col">B</th><th scope="col">4s</th><th scope="col">6s</th><th scope="col">SR</th></tr></thead>
           <tbody>${batRows || `<tr><td class="none" colspan="6">This innings has not started yet.</td></tr>`}</tbody>
           <tfoot>
             <tr><th scope="row"><span class="pn">Extras</span><span class="how">b ${x.b}, lb ${x.lb}, w ${x.wd}, nb ${x.nb}</span></th><td class="r">${S.extrasTotal}</td><td colspan="4"></td></tr>
-            <tr class="total"><th scope="row"><span class="pn">Total</span><span class="how">${plural(S.wkts, "wicket")} Â· ${S.oversText} overs Â· run rate ${num(S.rr, 2)}</span></th><td class="r">${S.runs}</td><td colspan="4"></td></tr>
+            <tr class="total"><th scope="row"><span class="pn">Total</span><span class="how">${plural(S.wkts, "wicket")} \u00b7 ${S.oversText} overs \u00b7 run rate ${num(S.rr, 2)}</span></th><td class="r">${S.runs}</td><td colspan="4"></td></tr>
           </tfoot>
         </table>
         ${rest.length ? `<p class="line"><b>${S.closed ? "Did not bat" : "Yet to bat"}</b>${rest.map(esc).join(", ")}</p>` : ""}
@@ -703,7 +703,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
       const cls = C.result && C.result.winner != null ? (C.result.winner === team ? " won" : " lost") : "";
       return `<div class="vs-team${cls}"><span class="vs-name">${esc(t[team].name)}</span>${S
         ? `<b class="vs-score">${S.runs}<i>/${S.wkts}</i></b><small>${S.oversText} overs</small>`
-        : `<b class="vs-score dim">â€“</b><small>yet to bat</small>`}</div>`;
+        : `<b class="vs-score dim">\u2013</b><small>yet to bat</small>`}</div>`;
     };
     const banner = C.result
       ? `<div class="result">${esc(C.result.text)}${C.result.note ? `<small>${esc(C.result.note)}</small>` : ""}</div>`
@@ -711,7 +711,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
     app.innerHTML = `
       <div class="card-wrap">
         <div class="card-bar noprint">
-          <a class="btn btn-line btn-sm" href="#/">â† Matches</a>
+          <a class="btn btn-line btn-sm" href="#/">\u2190 Matches</a>
           <span class="grow"></span>
           ${C.stage === "done" ? "" : `<a class="btn btn-red btn-sm" href="#/m/${id}">Score this match</a>`}
           <button class="btn btn-line btn-sm" data-act="copy">Copy summary</button>
@@ -723,7 +723,7 @@ export function mountScoreScorer({ app, dlg, toastEl }) {
             <div class="vs">${side(a.bat)}<span class="vs-x">VS</span>${side(a.bowl)}</div>
             ${banner}
           </header>
-          <p class="toss">Toss: ${esc(t[m.toss.winner].name)}, who chose to ${m.toss.decision === "bowl" ? "bowl" : "bat"} first Â· ${plural(m.overs, "over")} a side</p>
+          <p class="toss">Toss: ${esc(t[m.toss.winner].name)}, who chose to ${m.toss.decision === "bowl" ? "bowl" : "bat"} first \u00b7 ${plural(m.overs, "over")} a side</p>
           ${C.innings.map((S) => inningsHTML(m, S)).join("")}
           <footer class="sheet-foot">SCORED ON <b>SPORTSAAL</b> SCORE</footer>
         </article>

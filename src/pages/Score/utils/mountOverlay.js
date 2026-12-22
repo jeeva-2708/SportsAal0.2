@@ -83,7 +83,7 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
     ? `<span class="badge"><img src="${esc(t.logo)}" alt="" onerror="this.parentNode.textContent='${esc(t.short).replace(/'/g, "")}'" /></span>`
     : `<span class="badge">${esc(t.short)}</span>`;
   const ballCls = (b) => { const s = String(b).toUpperCase(); return s.includes("W") && !s.includes("WD") ? "w" : s === "4" ? "four" : s === "6" ? "six" : s === "0" || s === "." ? "dot" : /[A-Z]/.test(s) ? "ex" : "run"; };
-  const ballTxt = (b) => { const s = String(b); return s === "0" ? "â€¢" : s.replace(/^0(?=[a-z])/i, ""); };
+  const ballTxt = (b) => { const s = String(b); return s === "0" ? "\u2022" : s.replace(/^0(?=[a-z])/i, ""); };
   const balls = (d) => d.recent && d.recent.length ? `<span class="balls">${d.recent.map((b) => `<i class="${ballCls(b)}">${esc(ballTxt(b))}</i>`).join("")}</span>` : "";
   function status(d) {
     if (d.result) return d.result;
@@ -93,8 +93,8 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
     return d.toss || d.title || "";
   }
   const sides = (d) => { const i = d.batting >= 0 ? d.batting : 0; return [d.teams[i], d.teams[1 - i]]; };
-  const scoreParts = (t) => { const [r, w] = String(t.score || "").split("/"); return t.score ? `${esc(r)}<i>/${esc(w == null ? "0" : w)}</i>` : "â€“"; };
-  const heading = (d) => [d.title, d.round].filter(Boolean).join(" Â· ");
+  const scoreParts = (t) => { const [r, w] = String(t.score || "").split("/"); return t.score ? `${esc(r)}<i>/${esc(w == null ? "0" : w)}</i>` : "\u2013"; };
+  const heading = (d) => [d.title, d.round].filter(Boolean).join(" \u00b7 ");
 
   /* ---------- year-style score bars ---------- */
   function parts(d) {
@@ -141,7 +141,7 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
         <div class="end">${badge(p.other)}</div></div>`;
     },
     y2024(d, p) {
-      const box = p.chasing ? [["Runs", d.chase.need], ["Balls", d.chase.balls], "To win"] : [["Run rate", p.bat.rr || "â€“"], ["Overs", d.overs || "â€“"], ""];
+      const box = p.chasing ? [["Runs", d.chase.need], ["Balls", d.chase.balls], "To win"] : [["Run rate", p.bat.rr || "\u2013"], ["Overs", d.overs || "\u2013"], ""];
       return `<div class="sb sb24">${badge(p.bat)}${team(p, d.title || p.sub)}
         <div class="bt">${two(p)}</div>
         <div class="bw">${p.bowl ? row(p.bowl) : `<div class="r"><span>${esc(p.st)}</span></div>`}<div class="l2">${balls(d)}</div></div>
@@ -171,13 +171,13 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
       <div class="bar-team">${badge(bat)}<b>${esc(bat.short)}</b></div>
       <div class="bar-score"><b>${scoreParts(bat)}</b><span>${esc(bat.overs || "0.0")}<i> / ${d.overs} ov</i></span></div>
       ${mid}
-      <div class="bar-info"><b>${esc(status(d))}</b><span>${d.chase && d.chase.rrr ? `Required rate ${esc(d.chase.rrr)} Â· ` : ""}${d.powerplay ? "Power play Â· " : ""}${bat.rr ? `Run rate ${esc(bat.rr)}` : esc(d.title)}</span></div>
+      <div class="bar-info"><b>${esc(status(d))}</b><span>${d.chase && d.chase.rrr ? `Required rate ${esc(d.chase.rrr)} \u00b7 ` : ""}${d.powerplay ? "Power play \u00b7 " : ""}${bat.rr ? `Run rate ${esc(bat.rr)}` : esc(d.title)}</span></div>
     </div>`;
   }
 
   /* ---------- panels ---------- */
   function third(d, head, foot) {
-    const side = (t, i) => `<div class="th-team${d.live && d.batting === i ? " on" : ""}">${badge(t)}<div><span>${esc(t.name)}</span><b>${t.score ? scoreParts(t) : "â€“"}</b><small>${t.overs ? `${esc(t.overs)} overs` : "yet to bat"}</small></div></div>`;
+    const side = (t, i) => `<div class="th-team${d.live && d.batting === i ? " on" : ""}">${badge(t)}<div><span>${esc(t.name)}</span><b>${t.score ? scoreParts(t) : "\u2013"}</b><small>${t.overs ? `${esc(t.overs)} overs` : "yet to bat"}</small></div></div>`;
     return `<div class="third">
       <div class="th-head">${esc(head || heading(d) || "Match summary")}</div>
       <div class="th-row">${side(d.teams[0], 0)}<span class="th-vs">VS</span>${side(d.teams[1], 1)}</div>
@@ -187,7 +187,7 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
   // Before the first ball: nothing scored yet, so there is no score to show.
   const waiting = (d) => d.status === "upcoming" || (d.status !== "past" && !d.result && d.teams.every((t) => !parseFloat(t.overs) && !parseInt(t.score, 10)));
   const soonOn = () => !!(ctl && ctl.soon && cur && waiting(cur)); // switched on in the studio, and still before the first ball
-  // "Match starts at 3:30 PM Â· stay tuned": both teams, the start time when it is known and still ahead, the ground, and the toss once it is done.
+  // "Match starts at 3:30 PM \u00b7 stay tuned": both teams, the start time when it is known and still ahead, the ground, and the toss once it is done.
   function soon(d) {
     const at = d.startsAt ? new Date(d.startsAt) : null, ahead = at && !isNaN(at) && at - Date.now() > 0;
     const time = ahead ? at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase() : "";
@@ -196,12 +196,25 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
     const side = (t) => `<div class="soon-s">${badge(t)}<b>${esc(t.name || t.short)}</b></div>`;
     return `<div class="soon"><header>${esc(heading(d) || "Coming up")}</header>
       <div class="soon-t">${side(d.teams[0])}<i>VS</i>${side(d.teams[1])}</div>
-      <div class="soon-w"><small>${time ? "Match starts at" : "Match starts"}</small><b>${esc(time || "Soon")}</b><span>${esc([day, d.ground, d.overs ? d.overs + " overs" : ""].filter(Boolean).join(" Â· "))}</span></div>
-      <footer>${esc(toss ? toss + " Â· Stay tuned" : "Stay tuned")}</footer></div>`;
+      <div class="soon-w"><small>${time ? "Match starts at" : "Match starts"}</small><b>${esc(time || "Soon")}</b><span>${esc([day, d.ground, d.overs ? d.overs + " overs" : ""].filter(Boolean).join(" \u00b7 "))}</span></div>
+      <footer>${esc(toss ? toss + " \u00b7 Stay tuned" : "Stay tuned")}</footer></div>`;
   }
+  // The innings break: the first innings is complete and the chase has not had a ball yet.
+  // Works both before and after the scoring app moves on to the second innings.
+  function breakInfo(d) {
+    if (!d || d.result || d.status === "past" || !d.overs || d.batting < 0) return null;
+    const bat = d.teams[d.batting], other = d.teams[1 - d.batting];
+    let first, second;
+    if (bat.inning === 2 && ballsOf(bat.overs) === 0 && !bat.runs && (other.runs || ballsOf(other.overs))) { first = other; second = bat; }
+    else if (bat.inning === 1 && ballsOf(bat.overs) >= d.overs * 6 && !ballsOf(other.overs) && !other.runs) { first = bat; second = other; }
+    else return null;
+    const target = first.runs + 1;
+    return { first, second, target, rrr: ((target * 6) / (d.overs * 6)).toFixed(2) };
+  }
+  const breakOn = () => !!(ctl && ctl.auto && cur && breakInfo(cur)); // stays up for the whole break, like the starting-soon screen
   function info(d, label, value, sub) {
     const [bat] = sides(d);
-    return `<div class="info"><div class="info-l">${badge(bat)}<span>${esc(label)}</span></div><div class="info-v"><b>${esc(value || "â€“")}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div></div>`;
+    return `<div class="info"><div class="info-l">${badge(bat)}<span>${esc(label)}</span></div><div class="info-v"><b>${esc(value || "\u2013")}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div></div>`;
   }
   // The full scorecard of one innings, CricHeroes style: every batter, or every bowler.
   function sheet(d, n, kind) {
@@ -222,12 +235,12 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
     if (!x) return "";
     const [bat, other] = sides(d), tm = isBowl ? other : bat, i = x.info || {};
     const initials = String(x.name).replace(/\(.*?\)/g, "").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-    const style = (isBowl ? [i.style, i.role, i.city] : [i.hand === "LHB" ? "Left-hand bat" : i.hand === "RHB" ? "Right-hand bat" : "", i.role, i.city]).filter(Boolean).join("  Â·  ");
+    const style = (isBowl ? [i.style, i.role, i.city] : [i.hand === "LHB" ? "Left-hand bat" : i.hand === "RHB" ? "Right-hand bat" : "", i.role, i.city]).filter(Boolean).join("  \u00b7  ");
     const figs = isBowl
-      ? [["Overs", x.overs], ["Runs", x.runs], ["Wkts", x.wickets], ["Econ", x.econ || "â€“"]]
+      ? [["Overs", x.overs], ["Runs", x.runs], ["Wkts", x.wickets], ["Econ", x.econ || "\u2013"]]
       : [["Runs", x.runs], ["Balls", x.balls], ["4s", x.fours], ["6s", x.sixes]];
     return `<div class="pc"><div class="pc-ph">${i.photo ? `<img src="${esc(i.photo)}" alt="" onerror="this.remove()" />` : ""}<span>${esc(initials)}</span></div>
-      <div class="pc-n"><small>${tag ? `<em>${esc(tag)}</em>` : isBowl ? "Bowler" : "Batter"}  Â·  ${esc(tm.name)}</small><b>${esc(x.name)}</b><span>${esc(style)}</span></div>
+      <div class="pc-n"><small>${tag ? `<em>${esc(tag)}</em>` : isBowl ? "Bowler" : "Batter"}  \u00b7  ${esc(tm.name)}</small><b>${esc(x.name)}</b><span>${esc(style)}</span></div>
       <div class="pc-f">${figs.map(([k, v]) => `<div><b>${esc(v)}</b><small>${k}</small></div>`).join("")}</div></div>`;
   }
   const PANELS = {
@@ -238,12 +251,13 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
     bat1: (d) => sheet(d, 0, "bat"), bowl1: (d) => sheet(d, 0, "bowl"),
     bat2: (d) => sheet(d, 1, "bat"), bowl2: (d) => sheet(d, 1, "bowl"),
     third: (d) => third(d),
-    over: (d, job) => third(d, `End of over ${job.n}${job.runs != null ? ` Â· ${job.runs} run${job.runs === 1 ? "" : "s"} in the over` : ""}`),
+    // Its bottom line is about the play (the chase, or the run rate), never the toss.
+    over: (d, job) => { const [bat] = sides(d); return third(d, `End of over ${job.n}${job.runs != null ? ` \u00b7 ${job.runs} run${job.runs === 1 ? "" : "s"} in the over` : ""}`, d.result || d.chase || d.note ? "" : bat.rr ? `Run rate ${bat.rr}` : heading(d) || " "); },
     innings: (d) => third(d, d.result ? "Match result" : "Innings break"),
     card(d) {
       const inn = d.innings && d.innings.length ? d.innings : d.teams.map((t) => ({ team: t.name, score: t.score, overs: t.overs, bat: [], bowl: [] }));
       const block = (x) => `<section>
-        <h3><span>${esc(x.team)}</span><b>${esc(x.score || "â€“")}</b><small>${x.overs ? `${esc(x.overs)} ov` : ""}</small></h3>
+        <h3><span>${esc(x.team)}</span><b>${esc(x.score || "\u2013")}</b><small>${x.overs ? `${esc(x.overs)} ov` : ""}</small></h3>
         <div class="cd-cols">
           <ul>${x.bat.map((p) => `<li><span>${esc(p.name)}</span><b>${p.runs}</b><small>(${p.balls})</small></li>`).join("") || "<li><span>Yet to bat</span></li>"}</ul>
           <ul>${x.bowl.map((p) => `<li><span>${esc(p.name)}</span><b>${p.wickets}-${p.runs}</b><small>(${esc(p.overs)})</small></li>`).join("")}</ul>
@@ -252,11 +266,17 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
       return `<div class="card"><header><span>${esc(heading(d) || "Match summary")}</span><small>${esc(d.ground)}</small></header>${inn.slice(0, 2).map(block).join("")}<footer>${esc(status(d))}</footer></div>`;
     },
     soon: (d) => soon(d),
+    target(d) {
+      const x = breakInfo(d);
+      if (!x) return "";
+      const who = x.second.name.length > 26 ? x.second.short : x.second.name;
+      return third(d, `Innings break \u00b7 Target ${x.target}`, `${who} need ${x.target} run${x.target === 1 ? "" : "s"} in ${d.overs} overs \u00b7 Required rate ${x.rrr}`);
+    },
     toss: (d) => info(d, "Toss", String(d.toss || "").replace(/^Toss:\s*/i, "")),
-    partnership: (d, job) => info(d, job && job.n ? `${job.n} partnership` : "Partnership", d.extra && d.extra.partnership !== "-" ? d.extra.partnership : "", d.batters.map((b) => `${b.name} ${b.runs}(${b.balls})`).join("  Â·  ")),
+    partnership: (d, job) => info(d, job && job.n ? `${job.n} partnership` : "Partnership", d.extra && d.extra.partnership !== "-" ? d.extra.partnership : "", d.batters.map((b) => `${b.name} ${b.runs}(${b.balls})`).join("  \u00b7  ")),
     lastwicket: (d) => info(d, "Last wicket", d.extra && d.extra.lastWicket),
     projected: (d) => { const [bat] = sides(d); return info(d, "Projected score", d.extra && d.extra.projected ? String(d.extra.projected) : "", bat.rr ? `at the current run rate of ${bat.rr}` : ""); },
-    chase: (d) => { const [bat] = sides(d); return d.chase ? info(d, "Target", String(d.chase.target), `${status(d)}${d.chase.rrr ? ` Â· required rate ${d.chase.rrr}` : ""}`) : info(d, "Run rate", bat.rr || ""); },
+    chase: (d) => { const [bat] = sides(d); return d.chase ? info(d, "Target", String(d.chase.target), `${status(d)}${d.chase.rrr ? ` \u00b7 required rate ${d.chase.rrr}` : ""}`) : info(d, "Run rate", bat.rr || ""); },
   };
 
   /* ---------- FOUR / SIX / OUT ---------- */
@@ -278,7 +298,7 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
     if (!cur) return;
     const bar = barHtml(cur);
     if (bar !== lastBar) { byId("bar").innerHTML = bar; lastBar = bar; }
-    const job = autoJob || (soonOn() ? { panel: "soon" } : null); // switched on in the studio: stays up until the first ball
+    const job = autoJob || (soonOn() ? { panel: "soon" } : breakOn() ? { panel: "target" } : null); // switched on in the studio: stays up until the first ball
     const html = job && PANELS[job.panel] ? PANELS[job.panel](cur, job) : "";
     if (html && html !== lastPanel) byId("panel").innerHTML = html; // when hiding, the old content stays while it fades out
     lastPanel = html;
@@ -315,7 +335,7 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
   }
   function next() {
     if (busy || !queue.length) return;
-    if (soonOn() && SIDE.has(queue[0].panel)) return; // the openers' cards wait until the starting-soon screen has gone
+    if ((soonOn() || breakOn()) && SIDE.has(queue[0].panel)) return; // the openers' cards wait until the starting-soon screen has gone
     busy = true;
     const job = queue.shift(), ms = Math.max(2, (ctl && ctl.secs) || 3) * 1000;
     const done = () => { busy = false; next(); };
@@ -328,16 +348,17 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
   // Compare the new score with the last one and line up what should play.
   // A score that goes BACKWARDS (fewer balls, runs or wickets), or that suddenly says the innings changed or the match
   // ended, is usually an out-of-date answer from the score service, not real play. Such a score is held back until it
-  // has been seen three times in a row (about 6 seconds); only then is it believed (a real undo, a real innings break).
+  // has been seen five times in a row (about 10 seconds); only then is it believed (a real undo, a real innings break).
   let held = 0;
   function believable(d) {
     const p = prev;
     if (!p || p.id !== d.id) { held = 0; return true; }
     const t = d.teams[p.batting], pt = p.teams[p.batting];
     const back = p.batting >= 0 && t && pt && d.batting === p.batting && (ballsOf(t.overs) < ballsOf(pt.overs) || t.runs < pt.runs || t.wkts < pt.wkts);
+    if (!p.live && d.live && p.batting < 0) { held = 0; return true; } // the first ball of the match: nothing to doubt, show it at once
     const flip = d.batting !== p.batting || d.live !== p.live;
     if (!back && !flip) { held = 0; return true; }
-    if (++held < 3) return false;
+    if (++held < 5) return false;
     held = 0; d.wentBack = back;
     return true;
   }
@@ -363,7 +384,14 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
       }
       return;
     }
-    if (d.wentBack) { for (const k of [...played]) if (!/^(bat|bowl):/.test(k)) played.delete(k); overStartRuns = null; return; } // player cards stay "already shown" // the scorer undid something: just follow, show nothing
+    if (d.wentBack) { // the scorer undid something: just follow, show nothing. Only what was undone may play again later.
+      const t = d.teams[d.batting] || {}, o = Math.floor(ballsOf(t.overs) / 6);
+      for (const k of [...played]) {
+        const a = k.split(":"), n = +a[a.length - 1], b = d.batters.find((x) => x.name === a.slice(2, -1).join(":"));
+        if ((a[0] === "over" && n > o) || (a[0] === "out" && n > (t.wkts || 0)) || (a[0] === "six" && b && n > b.sixes) || (a[0] === "four" && b && n > b.fours)) played.delete(k);
+      }
+      overStartRuns = null; return;
+    }
     if (!ctl.auto) return;
     const pb = p.batting;
     if (pb < 0 || !p.live) return;
@@ -382,11 +410,14 @@ export function mountScoreOverlay(stage, { streamKey = 'main', demoOk = false } 
       }
     }
     if (d.batting !== pb || (p.live && !d.live)) { // innings over, or the match is
-      if (once(`innings:${pb}:${d.live}`)) queue.push({ panel: "innings" }, { panel: "card" });
+      // Match over: the result, then the summary card. Innings break: the summary card, then the target stays up until the chase starts.
+      if (once(`innings:${pb}:${d.live}`)) queue.push(...(d.live && !d.result ? [{ panel: "card" }] : [{ panel: "innings" }, { panel: "card" }]));
       overStartRuns = 0;
     } else {
       const po = Math.floor(ballsOf(pt.overs) / 6), o = Math.floor(ballsOf(t.overs) / 6);
-      if (o > po) { if (once(`over:${pb}:${o}`)) queue.push({ panel: "over", n: o, runs: o === po + 1 && overStartRuns != null ? t.runs - overStartRuns : null }); overStartRuns = t.runs; }
+      // The end-of-over summary plays only when the over has really just ended: exactly one over on from the last
+      // score, and no more than one ball into the next. A score that jumps (after a stale answer) never plays it mid-over.
+      if (o > po) { const justEnded = o === po + 1 && ballsOf(t.overs) % 6 <= 1; if (once(`over:${pb}:${o}`) && justEnded) queue.push({ panel: "over", n: o, runs: overStartRuns != null ? t.runs - overStartRuns : null }); overStartRuns = ballsOf(t.overs) % 6 === 0 ? t.runs : null; }
     }
     // Milestones: every 50 runs for a batter (50, 100, 150 ...) and for the partnership.
     if (d.live && d.batting === pb && t.wkts === pt.wkts) {
