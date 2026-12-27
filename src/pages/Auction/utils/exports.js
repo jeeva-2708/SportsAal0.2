@@ -129,10 +129,27 @@ export async function downloadExcel(league, teams, players) {
   XLSX.writeFile(wb, fileBase(league) + '.xlsx');
 }
 
+// Redraws a logo as PNG. jsPDF turns the see-through parts of WebP images black.
+async function logoToPng(src) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = src;
+  await img.decode();
+  const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+}
+
 export async function downloadPDF(league, teams, players) {
   const { jsPDF } = await import('jspdf');
   const { default: autoTable } = await import('jspdf-autotable');
   const d = resultData(league, teams, players);
+  const logos = await Promise.all(
+    d.teams.map((x) => (x.team.logo ? logoToPng(x.team.logo).catch(() => null) : null))
+  );
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const M = 40;
@@ -167,7 +184,7 @@ export async function downloadPDF(league, teams, players) {
     columnStyles: { 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
   });
 
-  d.teams.forEach((x) => {
+  d.teams.forEach((x, teamIndex) => {
     let y = doc.lastAutoTable.finalY + 28;
     if (y > doc.internal.pageSize.getHeight() - 120) {
       doc.addPage();
@@ -177,9 +194,9 @@ export async function downloadPDF(league, teams, players) {
     doc.setFillColor(...c);
     doc.rect(M, y - 14, 6, 20, 'F');
     let nameX = M + 14;
-    if (x.team.logo) {
+    if (logos[teamIndex]) {
       try {
-        doc.addImage(x.team.logo, 'PNG', nameX, y - 16, 22, 22);
+        doc.addImage(logos[teamIndex], 'PNG', nameX, y - 16, 22, 22);
         nameX += 28;
       } catch {
         // ignore bad logo
@@ -206,7 +223,7 @@ export async function downloadPDF(league, teams, players) {
       body: x.players.length
         ? x.players.map((p, i) => [i + 1, '#' + p.no, p.name, p.role, rs(p.base), rs(p.price)])
         : [['', '', 'No players bought', '', '', '']],
-      foot: x.players.length ? [['', '', 'Total', '', '', rs(x.spent)]] : undefined,
+      foot: x.players.length ? [['', '', 'Total', '', '', { content: rs(x.spent), styles: { halign: 'right' } }]] : undefined,
       headStyles: { fillColor: c, textColor: [255, 255, 255] },
       footStyles: { fillColor: [240, 240, 240], textColor: [20, 20, 20] },
       styles: { fontSize: 10 },
