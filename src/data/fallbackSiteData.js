@@ -24,6 +24,7 @@ import streamWorkImg from '../assets/images/our-work/live-streaming.webp';
 import techWorkImg from '../assets/images/our-work/sports-technology.webp';
 import groundBookImg from '../assets/images/our-work/ground-booking.webp';
 
+import { COMPANY_EMAIL, COMPANY_PHONE } from './company.js';
 import logoDarkImg from '../assets/logos/sportsaal-logo.png';
 import cricketFieldBg from '../assets/images/trusted-by/cricket-field-bg.png';
 import batsmanCutout from '../assets/images/contact/batsman-cutout.png';
@@ -84,7 +85,6 @@ export const FALLBACK_SECTIONS = {
   },
   hero: {
     ribbonPhotos: [
-      { id: 'photo-1', src: cricketBatsmanImg, alt: 'Cricket Batting Action' },
       { id: 'photo-2', src: footballActionImg, alt: 'Football Turf Match' },
       { id: 'photo-3', src: badmintonActionImg, alt: 'Badminton Smash' },
       { id: 'photo-4', src: cricketStadiumImg, alt: 'Sports Arena Infrastructure' },
@@ -195,8 +195,8 @@ export const FALLBACK_SECTIONS = {
     headlineLine2: 'CRICKET',
     description:
       "Have an event in mind or a question? We'd love to hear from you. Reach out to our team and let's make it happen.",
-    phone: '+91 98765 43210',
-    email: 'info@sportsaal.com',
+    phone: COMPANY_PHONE,
+    email: COMPANY_EMAIL,
     location: 'Chennai, Tamil Nadu, India',
     hours: 'Mon - Sat | 9 AM - 7 PM',
     formEmailTarget: 'jeeva.v6499@gmail.com',

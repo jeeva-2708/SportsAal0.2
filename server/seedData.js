@@ -209,8 +209,8 @@ export function buildInitialSections(mediaMap) {
       headlineLine2: 'CRICKET',
       description:
         "Have an event in mind or a question? We'd love to hear from you. Reach out to our team and let's make it happen.",
-      phone: '+91 98765 43210',
-      email: 'info@sportsaal.com',
+      phone: '+91 91769 21296',
+      email: 'contactus@sportsaal.in',
       location: 'Chennai, Tamil Nadu, India',
       hours: 'Mon - Sat | 9 AM - 7 PM',
       formEmailTarget: 'jeeva.v6499@gmail.com',

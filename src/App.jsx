@@ -1,11 +1,9 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useCallback, useRef, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import Header from './sections/Header/Header.jsx';
-import Footer from './sections/Footer/Footer.jsx';
+import SiteNav from './components/home/SiteNav.jsx';
+import SiteFooter from './components/home/SiteFooter.jsx';
 import HomePage from './pages/Home/HomePage.jsx';
 import ServiceDetail from './pages/ServiceDetail/ServiceDetail.jsx';
-import AtmosphericMist from './components/common/AtmosphericMist/AtmosphericMist.jsx';
-import CinematicIntro from './components/common/CinematicIntro/CinematicIntro.jsx';
 import ScrollToTop from './components/common/ScrollToTop/ScrollToTop.jsx';
 import { SiteDataProvider } from './context/SiteDataContext.jsx';
 
@@ -39,28 +37,22 @@ const ScoreFindPage = lazy(() => import('./pages/Score/ScoreFindPage.jsx'));
 
 function AppRoutes() {
   const location = useLocation();
+  const homeScrollerRef = useRef(null);
   const isAdminRoute =
     location.pathname.startsWith('/admin-login') ||
     location.pathname.startsWith('/admin-portal');
   const isAuctionRoute = location.pathname.startsWith('/auction');
   const isScoreRoute = location.pathname.startsWith('/score');
-  const skipIntroForDeepLink =
-    isAdminRoute ||
-    isAuctionRoute ||
-    isScoreRoute ||
-    location.pathname.startsWith('/services/') ||
-    location.pathname.startsWith('/venues') ||
-    location.pathname.startsWith('/venue-booking') ||
-    (location.hash && location.hash !== '#hero');
 
-  const [introComplete, setIntroComplete] = useState(skipIntroForDeepLink);
+  const handleRegisterScroller = useCallback((fn) => {
+    homeScrollerRef.current = fn;
+  }, []);
 
-  useEffect(() => {
-    if (skipIntroForDeepLink && !introComplete) {
-      setIntroComplete(true);
-      document.body.classList.remove('intro-scroll-lock');
+  const handleScrollTarget = (anchor) => {
+    if (homeScrollerRef.current) {
+      homeScrollerRef.current(anchor);
     }
-  }, [skipIntroForDeepLink, introComplete]);
+  };
 
   if (isAdminRoute) {
     return (
@@ -128,15 +120,14 @@ function AppRoutes() {
   }
 
   return (
-    <div className="app-root">
-      {!introComplete && (
-        <CinematicIntro onComplete={() => setIntroComplete(true)} />
-      )}
-      <AtmosphericMist />
+    <div className="ss-root min-h-screen bg-black font-sans text-white">
       <ScrollToTop />
-      <Header />
+      <SiteNav onScrollTarget={handleScrollTarget} />
       <Routes>
-        <Route path="/" element={<HomePage introComplete={introComplete} />} />
+        <Route
+          path="/"
+          element={<HomePage onRegisterScroller={handleRegisterScroller} />}
+        />
         <Route
           path="/services/venue-management"
           element={<ServiceDetail forcedSlug="venue-management" />}
@@ -152,7 +143,7 @@ function AppRoutes() {
         <Route path="/services/:slug" element={<ServiceDetail />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Footer />
+      <SiteFooter onScrollTarget={handleScrollTarget} />
     </div>
   );
 }

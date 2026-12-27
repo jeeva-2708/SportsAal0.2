@@ -288,7 +288,7 @@ export default function Contact() {
               
               {/* Card 1: Phone */}
               <a
-                href={`tel:${String(cfg.phone || '+919876543210').replace(/\s+/g, '')}`}
+                href={`tel:${String(cfg.phone || '+919176921296').replace(/\s+/g, '')}`}
                 className="contact-info-card"
                 title="Call Sportsaal"
               >
@@ -299,12 +299,12 @@ export default function Contact() {
                 </div>
                 <div className="contact-card-text">
                   <span className="contact-card-label">PHONE</span>
-                  <span className="contact-card-value">{cfg.phone || '+91 98765 43210'}</span>
+                  <span className="contact-card-value">{cfg.phone || '+91 91769 21296'}</span>
                 </div>
               </a>
 
               {/* Card 2: Email */}
-              <a href={`mailto:${cfg.email || 'info@sportsaal.com'}`} className="contact-info-card" title="Email Sportsaal">
+              <a href={`mailto:${cfg.email || 'contactus@sportsaal.in'}`} className="contact-info-card" title="Email Sportsaal">
                 <div className="contact-card-icon-box email-icon-box" aria-hidden="true">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
@@ -312,7 +312,7 @@ export default function Contact() {
                 </div>
                 <div className="contact-card-text">
                   <span className="contact-card-label">EMAIL</span>
-                  <span className="contact-card-value">{cfg.email || 'info@sportsaal.com'}</span>
+                  <span className="contact-card-value">{cfg.email || 'contactus@sportsaal.in'}</span>
                 </div>
               </a>
 

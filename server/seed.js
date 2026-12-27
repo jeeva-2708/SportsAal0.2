@@ -148,6 +148,19 @@ export async function seedDatabaseIfNeeded() {
     );
   }
 
+  // Replace the original placeholder contact details on databases seeded before the real ones were known.
+  // Anything edited in the Admin portal no longer matches and is left alone.
+  for (const [field, placeholder] of [
+    ['phone', '+91 98765 43210'],
+    ['email', 'info@sportsaal.com'],
+  ]) {
+    await query(
+      `UPDATE site_sections SET content = JSON_SET(content, '$.${field}', ?)
+       WHERE section_key = 'contact' AND JSON_UNQUOTE(JSON_EXTRACT(content, '$.${field}')) = ?`,
+      [initialSections.contact[field], placeholder]
+    );
+  }
+
   // 4. Services & 2 sample items per service
   const svcCount = await query('SELECT COUNT(*) AS cnt FROM services');
   if (svcCount.rows[0].cnt === 0) {

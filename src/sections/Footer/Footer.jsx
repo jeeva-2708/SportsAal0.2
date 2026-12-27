@@ -43,8 +43,8 @@ export default function Footer() {
     }
   };
 
-  const phone = contactCfg.phone || '+91 98765 43210';
-  const email = contactCfg.email || 'info@sportsaal.com';
+  const phone = contactCfg.phone || '+91 91769 21296';
+  const email = contactCfg.email || 'contactus@sportsaal.in';
   const locationText = contactCfg.location || 'Chennai, Tamil Nadu, India';
 
   return (

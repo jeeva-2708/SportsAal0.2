@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+/* Sportsaal public site: black and white sections, one red. */
+@theme {
+  --color-brand: #FF2B2B;
+  --color-brand-dark: #D41F1F;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #000;
+    color: #fff;
+    color-scheme: dark;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #000;
+    color: #fff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  ::selection {
+    background: #ff2b2b;
+    color: #000;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #000;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #3a3a3a;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #ff2b2b;
+  }
+}
+
+@layer components {
+  .ss-root p {
+    text-wrap: pretty;
+  }
+
+  .ss-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: 0.002em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  .ss-shell {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4.5vw, 4.5rem);
+  }
+
+  /* Button: label plus a red dot that grows on hover */
+  .ss-btn {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0.625rem 1.125rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.25s, border-color 0.25s, color 0.25s;
+  }
+  .ss-btn::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: #ff2b2b;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ss-btn:hover::after {
+    transform: scale(2);
+  }
+  .ss-btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .ss-btn-white { background: #fff; color: #000; }
+  .ss-btn-white:hover { background: #e9e9e9; }
+  .ss-btn-black { background: #000; color: #fff; }
+  .ss-btn-black:hover { background: #222; }
+  .ss-btn-line { border-color: currentColor; }
+  .ss-btn-line:hover { background: rgb(127 127 127 / 0.22); }
+
+  .ss-root :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid #ff2b2b;
+    outline-offset: 3px;
+  }
+  .ss-root .on-red :is(a, button):focus-visible {
+    outline-color: #000;
+  }
+
+  .ss-field {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.35);
+    border-radius: 0;
+    background: transparent;
+    padding: 0.75rem 0;
+    font-size: 1rem;
+    color: #fff;
+    transition: border-color 0.2s;
+  }
+  .ss-root .ss-field:focus { border-color: #ff2b2b; box-shadow: 0 1px 0 #ff2b2b; outline: none; }
+  .ss-field[aria-invalid="true"] { border-color: #ff8f8f; }
+  .ss-field option { background: #111; color: #fff; }
+}
+
+/* Continuous strips. The track holds two identical halves. */
+.ss-marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.ss-marquee-full {
+  mask-image: none;
+}
+.ss-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-time, 30s) linear infinite;
+}
+.ss-marquee-track > * {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+.ss-marquee:hover .ss-marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* Lightens dark logos so they read on the video. Best with transparent files. */
+.partner-logo {
+  filter: grayscale(1) invert(1) contrast(1.6) brightness(1.25);
+}
+
+.ring-spin {
+  transform-origin: center;
+  animation: ring-spin 36s linear infinite;
+}
+@keyframes ring-spin {
+  to { transform: rotate(-360deg); }
+}
+
+/* Service pages share the display face */
+.service-page :is(h1, h2) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 0.002em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-marquee-track,
+  .ring-spin {
+    animation: none;
+  }
+  .ss-marquee {
+    overflow-x: auto;
+  }
+}

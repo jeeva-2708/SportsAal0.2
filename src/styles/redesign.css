@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  /* Option A — Elite Cricket Editorial Palette */
+  --color-pitch-950: #101713;
+  --color-pitch-900: #141F1A;
+  --color-turf-900: #163D2D;
+  --color-turf-800: #1D4F3B;
+  --color-turf-700: #29664D;
+  --color-seam-500: #E53935;
+  --color-seam-600: #C62828;
+  --color-ivory-100: #F5F2EA;
+  --color-ivory-400: #A4B0A8;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #101713;
+    color: #F5F2EA;
+    color-scheme: dark;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #101713;
+    color: #F5F2EA;
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .sportsaal-editorial-root {
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    background-color: #101713;
+    color: #F5F2EA;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #101713;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1D4F3B;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #E53935;
+  }
+}
+
+/* Subtle architectural grid lines */
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(245, 242, 234, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 242, 234, 0.03) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.editorial-mask-reveal {
+  clip-path: inset(0% 0% 0% 0%);
+  will-change: clip-path, transform;
+}
